@@ -4,6 +4,9 @@ const MainScene: PackedScene = preload("res://scenes/main.tscn")
 const WeaponSystemScript: Script = preload("res://scripts/weapon_system.gd")
 const CombatSystemScript: Script = preload("res://scripts/combat_system.gd")
 const FPSControllerScript: Script = preload("res://scripts/fps_controller.gd")
+const TacticalAIScript: Script = preload("res://scripts/tactical_ai.gd")
+const SquadTacticsScript: Script = preload("res://scripts/squad_tactics.gd")
+const CoverSystemScript: Script = preload("res://scripts/cover_system.gd")
 
 
 func _initialize() -> void:
@@ -216,6 +219,94 @@ func _run_tests() -> void:
 	if not _check(blocked_hit.get("material") == "concrete", "Obstacle surface type should be preserved in hit results."):
 		return
 
+
+	var navigation_obstacles: Array[Dictionary] = [
+		{"id": "barricade", "x": 0.0, "z": 0.0, "halfX": 1.5, "halfZ": 6.0, "cover": true}
+	]
+	var navigation_grid: Dictionary = TacticalAIScript.create_navigation_grid(navigation_obstacles, -10.0, 10.0, 1.0, 0.4)
+	var navigation_path: Array[Vector2] = TacticalAIScript.find_navigation_path(
+		navigation_grid, Vector2(-8.0, 0.0), Vector2(8.0, 0.0)
+	)
+	if not _check(navigation_path.size() > 1, "A* navigation must route around an obstructing barricade."):
+		return
+	var previous_point := Vector2(-8.0, 0.0)
+	for waypoint in navigation_path:
+		if not _check(TacticalAIScript.is_walkable_position(navigation_grid, waypoint), "A* waypoint must be walkable."):
+			return
+		if not _check(TacticalAIScript.is_segment_clear_2d(previous_point, waypoint, navigation_obstacles, 0.36), "Smoothed A* path must not cross cover."):
+			return
+		previous_point = waypoint
+	if not _check(previous_point.distance_to(Vector2(8.0, 0.0)) < 1.1, "A* path must reach the requested destination."):
+		return
+	if not _check(
+		TacticalAIScript.find_navigation_path(navigation_grid, Vector2(-8.0, 0.0), Vector2(8.0, 0.0)) == navigation_path,
+		"A* path must be deterministic for the same world state."
+	):
+		return
+
+	var flank_obstacles: Array[Dictionary] = [
+		{"id": "test-barricade", "x": 0.0, "z": 0.0, "halfX": 1.5, "halfZ": 6.0, "cover": true}
+	]
+	var flank_grid: Dictionary = TacticalAIScript.create_navigation_grid(flank_obstacles, -12.0, 12.0, 1.0, 0.4)
+	var gunner_goal: Vector2 = TacticalAIScript.choose_tactical_goal(
+		"gunner", Vector2(8.0, 0.0), Vector2(-8.0, 0.0), flank_grid, flank_obstacles
+	)
+	if not _check(TacticalAIScript.has_line_of_sight_2d(gunner_goal, Vector2(-8.0, 0.0), flank_obstacles, 0.06), "Gunner should find a clear firing lane around cover."):
+		return
+	if not _check(gunner_goal.x > 0.0 and absf(gunner_goal.y) > 6.4, "Gunner should peek around the nearest barricade edge."):
+		return
+
+	var formation_grid: Dictionary = TacticalAIScript.create_navigation_grid([], -20.0, 20.0, 1.0, 0.0)
+	var left_goal: Vector2 = TacticalAIScript.choose_tactical_goal(
+		"scout", Vector2(0.0, 16.0), Vector2.ZERO, formation_grid, [], 1.0, "flank-left"
+	)
+	var right_goal: Vector2 = TacticalAIScript.choose_tactical_goal(
+		"scout", Vector2(0.0, 16.0), Vector2.ZERO, formation_grid, [], 1.0, "flank-right"
+	)
+	if not _check(left_goal.x > 0.0 and right_goal.x < 0.0, "Scout squad roles should choose opposite flank lanes."):
+		return
+
+	var brain: Dictionary = TacticalAIScript.create_tactical_brain("heavy", Vector2.ZERO, 123)
+	brain["attack_cooldown"] = 0.0
+	var brain_step: Dictionary = TacticalAIScript.step_tactical_brain(brain, 0.1, "heavy", true, true, 1.3)
+	if not _check(brain_step["state"] == "windup" and bool(brain_step["telegraph"]), "Heavy attacks must telegraph before dealing damage."):
+		return
+	brain_step = TacticalAIScript.step_tactical_brain(brain, 0.4, "heavy", true, true, 1.3)
+	if not _check(not bool(brain_step["attack"]), "Heavy windup must not finish prematurely."):
+		return
+	brain_step = TacticalAIScript.step_tactical_brain(brain, 0.5, "heavy", true, true, 1.3)
+	if not _check(bool(brain_step["attack"]) and brain_step["state"] == "recover", "Heavy attack should resolve into recovery after its telegraph."):
+		return
+
+	var left_assignment: Dictionary = SquadTacticsScript.create_squad_assignment("scout", 1, 3, 4)
+	var right_assignment: Dictionary = SquadTacticsScript.create_squad_assignment("scout", 2, 3, 4)
+	var support_assignment: Dictionary = SquadTacticsScript.create_squad_assignment("gunner", 3, 3, 4)
+	var anchor_assignment: Dictionary = SquadTacticsScript.create_squad_assignment("heavy", 4, 3, 4)
+	if not _check(left_assignment["squad_id"] == "wave-3-squad-1", "Squad assignment should retain the wave and squad identity."):
+		return
+	if not _check(left_assignment["role"] == "flank-left" and right_assignment["role"] == "flank-right", "Scouts should be assigned opposing flank roles."):
+		return
+	if not _check(support_assignment["role"] == "support-left" and anchor_assignment["role"] == "anchor", "Gunners and heavies should receive support and anchor roles."):
+		return
+
+	var cover: StaticBody3D = CoverSystemScript.new()
+	cover.call("configure", "test-cover", 180.0)
+	var cover_hit: Dictionary = cover.call("take_cover_damage", "rifle", 29.0)
+	if not _check(absf(float(cover_hit["health"]) - 158.25) < 0.00001, "Rifle cover damage should use its reduced cover multiplier."):
+		return
+	cover_hit = cover.call("take_cover_damage", "shotgun", 13.0)
+	if not _check(cover_hit["stage"] == "damaged", "Cover should enter the damaged visual state at the correct threshold."):
+		return
+	cover_hit = cover.call("take_cover_damage", "precision", 105.0)
+	if not _check(cover_hit["stage"] == "critical", "Cover should enter its critical state before destruction."):
+		return
+	cover_hit = cover.call("take_cover_damage", "precision", 105.0)
+	if not _check(bool(cover_hit["destroyed"]) and float(cover_hit["health"]) == 0.0, "Two precision hits should destroy a full-strength barricade."):
+		return
+	cover_hit = cover.call("take_cover_damage", "rifle", 100.0)
+	if not _check(not bool(cover_hit["applied"]), "Destroyed cover must not receive additional damage."):
+		return
+
 	var game: Node = MainScene.instantiate()
 	root.add_child(game)
 	await process_frame
@@ -227,6 +318,13 @@ func _run_tests() -> void:
 	if not _check(game.get_node_or_null("Player/Camera3D") != null, "First-person camera is missing."):
 		return
 	if not _check(game.get_node_or_null("TrainingTarget") != null, "Training target is missing."):
+		return
+	if not _check(game.get_nodes_in_group("hostile_enemies").size() == 4, "The first combat wave should spawn two Scouts, one Gunner and one Heavy."):
+		return
+	if not _check(game.get_nodes_in_group("arena_navigation_obstacles").size() >= 10, "The arena should register navigation-blocking geometry and cover."):
+		return
+	var spawned_enemy: Node = game.get_nodes_in_group("hostile_enemies")[0]
+	if not _check(spawned_enemy.has_method("get_ai_state") and spawned_enemy.has_method("get_hit_target"), "Spawned enemies must expose AI and combat hit-zone interfaces."):
 		return
 	if not _check(game.get_node_or_null("HUD") != null, "HUD layer is missing."):
 		return
