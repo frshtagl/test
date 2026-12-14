@@ -15,6 +15,9 @@ const FPSControllerScript = preload("res://scripts/fps_controller.gd")
 @export var movement_speed_multiplier: float = 1.0
 
 @onready var camera: Camera3D = $Camera3D
+@onready var weapon_pivot: Node3D = $Camera3D/WeaponPivot
+@onready var muzzle_flash: MeshInstance3D = $Camera3D/WeaponPivot/MuzzleFlash
+@onready var muzzle_light: OmniLight3D = $Camera3D/WeaponPivot/MuzzleLight
 
 var health: float = 100.0
 var _weapon_system = WeaponSystemScript.new()
@@ -29,6 +32,8 @@ var _mobile_sprint_held: bool = false
 var _mobile_crouch_held: bool = false
 var _mobile_jump_requested: bool = false
 var _mobile_reload_requested: bool = false
+var _weapon_recoil: float = 0.0
+var _muzzle_flash_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -112,7 +117,21 @@ func _physics_process(delta: float) -> void:
 		_motion_state["grounded"] = false
 
 	var desired_camera_height: float = lerpf(1.62, 1.16, float(movement_result["crouchBlend"]))
-	camera.position.y = move_toward(camera.position.y, desired_camera_height, delta * 10.0)
+	var movement_bob: float = clampf(float(movement_result["speed"]) / maxf(1.0, sprint_speed), 0.0, 1.0)
+	var bob_phase: float = float(movement_result["bobPhase"])
+	camera.position.y = move_toward(
+		camera.position.y,
+		desired_camera_height + sin(bob_phase * 1.7) * 0.018 * movement_bob,
+		delta * 10.0
+	)
+	camera.position.x = sin(bob_phase * 0.85) * 0.012 * movement_bob
+	_weapon_recoil = move_toward(_weapon_recoil, 0.0, delta * 0.95)
+	weapon_pivot.position.x = 0.34 + sin(bob_phase * 0.85) * 0.008 * movement_bob
+	weapon_pivot.position.z = -0.55 + _weapon_recoil
+	weapon_pivot.rotation.x = -_weapon_recoil * 0.48
+	_muzzle_flash_timer = maxf(0.0, _muzzle_flash_timer - delta)
+	muzzle_flash.visible = _muzzle_flash_timer > 0.0
+	muzzle_light.visible = _muzzle_flash_timer > 0.0
 
 	if Input.is_action_pressed("fire") or _mobile_fire_held:
 		if _weapon_system.try_fire():
@@ -121,6 +140,10 @@ func _physics_process(delta: float) -> void:
 
 func _fire_hitscan() -> void:
 	var profile: Dictionary = _weapon_system.get_active_profile()
+	_weapon_recoil = minf(0.19, _weapon_recoil + float(profile["recoil"]) * 2.2)
+	_muzzle_flash_timer = 0.055
+	muzzle_flash.visible = true
+	muzzle_light.visible = true
 	var ray_origin: Vector3 = camera.global_position
 	var base_direction: Vector3 = -camera.global_transform.basis.z
 
