@@ -100,7 +100,7 @@ func _get_button_rects() -> Dictionary:
 		"reload": Rect2(viewport_size - Vector2(278.0, 184.0), Vector2(78.0, 78.0)),
 		"crouch": Rect2(viewport_size - Vector2(372.0, 184.0), Vector2(78.0, 78.0)),
 		"weapon_next": Rect2(viewport_size - Vector2(278.0, 382.0), Vector2(78.0, 66.0)),
-		"sprint": Rect2(Vector2(28.0, viewport_size.y - 244.0), Vector2(104.0, 66.0))
+		"sprint": Rect2(Vector2(228.0, viewport_size.y - 244.0), Vector2(104.0, 66.0))
 	}
 
 
