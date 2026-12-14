@@ -7,6 +7,7 @@ const FPSControllerScript: Script = preload("res://scripts/fps_controller.gd")
 const TacticalAIScript: Script = preload("res://scripts/tactical_ai.gd")
 const SquadTacticsScript: Script = preload("res://scripts/squad_tactics.gd")
 const CoverSystemScript: Script = preload("res://scripts/cover_system.gd")
+const ThreatAwarenessScript: Script = preload("res://scripts/threat_awareness.gd")
 
 
 func _initialize() -> void:
@@ -302,6 +303,22 @@ func _run_tests() -> void:
 		return
 
 	print("AI TEST: squad roles passed.")
+
+	var front_threat: Dictionary = ThreatAwarenessScript.get_threat_direction(Vector2.ZERO, 0.0, Vector2(0.0, -5.0))
+	var right_threat: Dictionary = ThreatAwarenessScript.get_threat_direction(Vector2.ZERO, 0.0, Vector2(5.0, 0.0))
+	if not _check(front_threat.get("sector") == "FRONT", "Threat compass should identify a frontal threat."):
+		return
+	if not _check(right_threat.get("sector") == "RIGHT", "Threat compass should identify a right-side threat."):
+		return
+	var threat_list: Array[Dictionary] = [
+		{"position": Vector2(0.0, -18.0), "severity": 1.0, "time_to_impact": 10.0, "kind": "SCOUT"},
+		{"position": Vector2(-5.0, 0.0), "severity": 3.0, "time_to_impact": 0.2, "kind": "HEAVY"}
+	]
+	var primary_threat: Dictionary = ThreatAwarenessScript.select_primary_threat(Vector2.ZERO, 0.0, threat_list, 22.0)
+	if not _check(primary_threat.get("kind") == "HEAVY" and primary_threat.get("sector") == "LEFT", "Threat priority should favour the nearest urgent heavy attacker."):
+		return
+
+	print("AI TEST: threat compass passed.")
 	var cover: StaticBody3D = CoverSystemScript.new()
 	cover.call("configure", "test-cover", 180.0)
 	var cover_hit: Dictionary = cover.call("take_cover_damage", "rifle", 29.0)
