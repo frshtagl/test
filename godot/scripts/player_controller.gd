@@ -385,6 +385,11 @@ func respawn(spawn_position: Vector3) -> void:
 	velocity = Vector3.ZERO
 	_motion_state = FPSControllerScript.create_state()
 	_weapon_system.reset()
+	if _magazine_multiplier > 1.0:
+		for weapon_id in _weapon_system.ids:
+			var base_capacity: int = int(_weapon_system.definitions[weapon_id]["magazine_size"])
+			var upgraded_capacity: int = maxi(base_capacity, roundi(float(base_capacity) * _magazine_multiplier))
+			_weapon_system.set_weapon_capacity(weapon_id, upgraded_capacity, true)
 	_weapon_recoil = 0.0
 	_invulnerability_remaining = 2.5
 	set_physics_process(true)
