@@ -2,6 +2,7 @@ extends CharacterBody3D
 class_name ArenaZeroPlayerController
 
 const WeaponSystemScript = preload("res://scripts/weapon_system.gd")
+const CombatSystemScript = preload("res://scripts/combat_system.gd")
 
 @export var walk_speed: float = 5.6
 @export var sprint_speed: float = 8.6
@@ -15,6 +16,8 @@ const WeaponSystemScript = preload("res://scripts/weapon_system.gd")
 
 var health: float = 100.0
 var _weapon_system = WeaponSystemScript.new()
+var _shot_sequence: int = 0
+var _damage_multiplier: float = 1.0
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var _mobile_move_vector: Vector2 = Vector2.ZERO
 var _mobile_fire_held: bool = false
@@ -103,18 +106,62 @@ func _physics_process(delta: float) -> void:
 func _fire_hitscan() -> void:
 	var profile: Dictionary = _weapon_system.get_active_profile()
 	var ray_origin: Vector3 = camera.global_position
-	var ray_direction: Vector3 = -camera.global_transform.basis.z
-	var ray_end: Vector3 = ray_origin + ray_direction * float(profile["range"])
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
-	query.exclude = [get_rid()]
+	var base_direction: Vector3 = -camera.global_transform.basis.z
 
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return
+	_shot_sequence = (_shot_sequence + 1) & 0xFFFFFFFF
+	var seed: int = (0x0A2E2026 ^ int(_shot_sequence * 0x9e3779b9)) & 0xFFFFFFFF
+	var pellet_directions: Array[Vector3] = CombatSystemScript.generate_pellet_directions(
+		base_direction,
+		int(profile["pellets"]),
+		float(profile["spread_radians"]),
+		seed
+	)
+	var obstacles: Array[Dictionary] = _collect_arena_obstacles()
+	var targets: Array[Dictionary] = _collect_enemy_targets()
 
-	var collider: Object = hit.get("collider")
-	if collider != null and collider.has_method("take_damage"):
-		collider.call("take_damage", float(profile["damage"]))
+	for pellet_direction in pellet_directions:
+		var hit: Dictionary = CombatSystemScript.resolve_hitscan(
+			ray_origin,
+			pellet_direction,
+			float(profile["range"]),
+			obstacles,
+			targets
+		)
+		if str(hit.get("kind", "miss")) != "enemy":
+			continue
+
+		var victim: Object = hit.get("target")
+		if victim == null or not victim.has_method("take_damage"):
+			continue
+
+		victim.call(
+			"take_damage",
+			float(profile["damage"]) * _damage_multiplier,
+			str(hit.get("zone", "torso")),
+			float(hit.get("damageMultiplier", 1.0))
+		)
+		if float(victim.get("health")) <= 0.0:
+			for target_index in range(targets.size()):
+				if targets[target_index].get("target") == victim:
+					targets.remove_at(target_index)
+					break
+
+
+func _collect_arena_obstacles() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for obstacle_node in get_tree().get_nodes_in_group("arena_obstacles"):
+		var data: Variant = obstacle_node.get_meta("obstacle_data", {})
+		if data is Dictionary and not data.is_empty():
+			result.append(data)
+	return result
+
+
+func _collect_enemy_targets() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.has_method("get_hit_target"):
+			result.append(enemy.call("get_hit_target"))
+	return result
 
 
 func get_weapon_status() -> String:

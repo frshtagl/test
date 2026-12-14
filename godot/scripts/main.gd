@@ -80,8 +80,8 @@ func _build_arena() -> void:
 	_add_box(arena, "WestWall", Vector3(-17.0, 2.0, 0.0), Vector3(1.0, 4.0, 34.0), wall_material)
 	_add_box(arena, "EastWall", Vector3(17.0, 2.0, 0.0), Vector3(1.0, 4.0, 34.0), wall_material)
 
-	_add_box(arena, "CoverLeft", Vector3(-4.2, 0.7, 0.2), Vector3(2.5, 1.4, 1.25), cover_material)
-	_add_box(arena, "CoverRight", Vector3(4.2, 0.7, -2.8), Vector3(2.5, 1.4, 1.25), cover_material)
+	_add_box(arena, "CoverLeft", Vector3(-4.2, 0.7, 0.2), Vector3(2.5, 1.4, 1.25), cover_material, true, "composite", true)
+	_add_box(arena, "CoverRight", Vector3(4.2, 0.7, -2.8), Vector3(2.5, 1.4, 1.25), cover_material, true, "composite", true)
 	_add_box(arena, "CentrePillar", Vector3(0.0, 1.6, -3.8), Vector3(1.0, 3.2, 1.0), wall_material)
 
 	_add_box(arena, "NorthAccent", Vector3(0.0, 3.35, -16.42), Vector3(10.0, 0.08, 0.05), accent_material, false)
@@ -137,7 +137,7 @@ func _build_hud() -> void:
 	hud_layer.add_child(crosshair)
 
 
-func _add_box(parent: Node3D, object_name: String, position: Vector3, dimensions: Vector3, material: Material, with_collision: bool = true) -> StaticBody3D:
+func _add_box(parent: Node3D, object_name: String, position: Vector3, dimensions: Vector3, material: Material, with_collision: bool = true, surface: String = "concrete", is_cover: bool = false) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = object_name
 	body.position = position
@@ -155,6 +155,18 @@ func _add_box(parent: Node3D, object_name: String, position: Vector3, dimensions
 		box_shape.size = dimensions
 		collision.shape = box_shape
 		body.add_child(collision)
+		body.add_to_group("arena_obstacles")
+		body.set_meta("obstacle_data", {
+			"id": object_name,
+			"x": position.x,
+			"z": position.z,
+			"halfX": dimensions.x * 0.5,
+			"halfZ": dimensions.z * 0.5,
+			"centerY": position.y,
+			"halfY": dimensions.y * 0.5,
+			"material": surface,
+			"cover": is_cover
+		})
 
 	parent.add_child(body)
 	return body

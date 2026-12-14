@@ -2,6 +2,7 @@ extends SceneTree
 
 const MainScene: PackedScene = preload("res://scenes/main.tscn")
 const WeaponSystemScript: Script = preload("res://scripts/weapon_system.gd")
+const CombatSystemScript: Script = preload("res://scripts/combat_system.gd")
 
 
 func _initialize() -> void:
@@ -95,6 +96,62 @@ func _run_tests() -> void:
 	for _i in range(4):
 		weapons.tick(0.05)
 	if not _check(weapons.get_active_weapon_id() == "shotgun", "Weapon cycle should request and complete the next weapon."):
+		return
+
+
+	var base_direction := Vector3(0.0, 0.0, -1.0)
+	var pellets_a: Array[Vector3] = CombatSystemScript.generate_pellet_directions(base_direction, 7, 0.105, 0x0A2E2026)
+	var pellets_b: Array[Vector3] = CombatSystemScript.generate_pellet_directions(base_direction, 7, 0.105, 0x0A2E2026)
+	if not _check(pellets_a == pellets_b, "Shotgun pellet spread must be deterministic for a fixed seed."):
+		return
+	if not _check(pellets_a.size() == 7, "BREACH-7 must produce seven pellet rays."):
+		return
+	for pellet in pellets_a:
+		if not _check(absf(pellet.length() - 1.0) < 0.000001, "Pellet directions must be normalized."):
+			return
+		if not _check(pellet.z < 0.0, "Pellet directions must remain in the forward hemisphere."):
+			return
+
+	var sphere_hit: Dictionary = CombatSystemScript.ray_sphere(
+		Vector3(0.0, 0.0, 5.0), base_direction, Vector3.ZERO, 1.0, 20.0
+	)
+	if not _check(not sphere_hit.is_empty(), "Ray/sphere intersection should be detected."):
+		return
+	if not _check(absf(float(sphere_hit["distance"]) - 4.0) < 0.000001, "Ray/sphere distance should be correct."):
+		return
+
+	var pillar: Dictionary = {
+		"id": "pillar",
+		"x": 0.0,
+		"z": 2.0,
+		"halfX": 1.0,
+		"halfZ": 1.0,
+		"centerY": 1.5,
+		"halfY": 1.5,
+		"material": "concrete"
+	}
+	var enemy_target: Dictionary = {
+		"id": "training-target",
+		"target": null,
+		"zones": [
+			{"zone": "head", "center": Vector3(0.0, 1.55, 0.0), "radius": 0.3, "damageMultiplier": 2.0},
+			{"zone": "torso", "center": Vector3(0.0, 0.9, 0.0), "radius": 0.39, "damageMultiplier": 1.0}
+		]
+	}
+	var head_hit: Dictionary = CombatSystemScript.resolve_hitscan(
+		Vector3(0.0, 1.55, 5.0), base_direction, 50.0, [], [enemy_target]
+	)
+	if not _check(head_hit.get("kind") == "enemy" and head_hit.get("zone") == "head", "Head hit zone should be resolved."):
+		return
+	if not _check(float(head_hit.get("damageMultiplier", 0.0)) == 2.0, "Head hits should apply the two-times damage multiplier."):
+		return
+
+	var blocked_hit: Dictionary = CombatSystemScript.resolve_hitscan(
+		Vector3(0.0, 1.55, 5.0), base_direction, 50.0, [pillar], [enemy_target]
+	)
+	if not _check(blocked_hit.get("kind") == "obstacle", "Cover geometry must stop hitscan before an enemy."):
+		return
+	if not _check(blocked_hit.get("material") == "concrete", "Obstacle surface type should be preserved in hit results."):
 		return
 
 	var game: Node = MainScene.instantiate()
