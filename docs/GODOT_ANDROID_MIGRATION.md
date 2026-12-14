@@ -47,6 +47,7 @@ Preservation rules:
 - Squad roles: flank-left, flank-right, support and anchor.
 - Ally separation, shared squad contact memory and eight-sector threat prioritisation.
 - Wave spawning, escalating enemy composition, elimination tracking and inter-wave countdown.
+- Deterministic three-card upgrade selection with stackable damage, fire rate, reload, armour, magazine and movement improvements; magazine capacity persists through respawn.
 
 ### Arena and presentation
 - Industrial graybox arena with collision, modular cover, pillars, wall panels and overhead trusses.
@@ -92,7 +93,7 @@ The latest validated implementation commit is \`6874aa5f79dffe554879c05280b79ea2
 - Android ARM64 debug APK export — passed.
 - APK package, SDK, archive and signature checks — passed.
 
-Regression coverage includes movement, stamina, weapons, reloads, first-person weapon swaps, hitscan, headshots, A* cover routing, Gunner peeking, telegraphed attacks, squad roles, destructible cover, threat priority, wave composition and player respawn.
+Regression coverage includes movement, stamina, weapons, reloads, first-person weapon swaps, hitscan, headshots, A* cover routing, Gunner peeking, telegraphed attacks, squad roles, destructible cover, threat priority, wave composition, deterministic upgrade offers, stacked upgrade effects, upgrade UI selection and player respawn.
 
 Physical-device playtesting and performance measurements remain outstanding. Do not claim stable 30/60 FPS until measured on identified Android devices.
 
@@ -104,7 +105,7 @@ Physical-device playtesting and performance measurements remain outstanding. Do 
 4. Scout, Gunner and Heavy enemy state machines and attack telegraphs — implemented and regression-tested.
 5. A* navigation, cover selection and destructible cover — implemented and regression-tested.
 6. Squad coordination, shared contact and threat HUD — implemented and regression-tested.
-7. Wave composition and intermission — initial implementation; upgrade selection and persistent run progression remain outstanding.
+7. Wave composition, intermission and upgrade selection — implemented and regression-tested; saved run persistence remains outstanding.
 8. Production animation, audio, VFX, accessibility and final HUD — future milestone.
 
 Port pure gameplay rules before visual effects. Keep systems data-driven and independently testable. Use deterministic seeds for repeatable combat and wave tests.
@@ -123,7 +124,7 @@ Port pure gameplay rules before visual effects. Keep systems data-driven and ind
 ## Next production milestones
 
 1. Replace procedural enemy and first-person weapon blockouts with original rigged GLB assets and animation clips.
-2. Add boss encounters, upgrade selection, deeper wave progression and persistent run data.
+2. Add boss encounters, deeper wave progression, run modifiers and persistent save data.
 3. Add final hit feedback, weapon VFX, audio, animation events and destruction debris.
 4. Profile and optimise on physical Android devices: frame pacing, GPU/CPU, thermals, memory, battery and touch ergonomics.
 5. Build and verify a Gradle-based signed Play Store AAB using private GitHub Actions signing secrets.
