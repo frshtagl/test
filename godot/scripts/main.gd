@@ -8,6 +8,7 @@ const COVER_SCRIPT: Script = preload("res://scripts/cover_system.gd")
 const TacticalAIScript = preload("res://scripts/tactical_ai.gd")
 const SquadTacticsScript = preload("res://scripts/squad_tactics.gd")
 const ThreatAwarenessScript = preload("res://scripts/threat_awareness.gd")
+const UpgradeSystemScript = preload("res://scripts/upgrade_system.gd")
 
 var _player: CharacterBody3D
 var _target: StaticBody3D
@@ -19,6 +20,10 @@ var _wave_number: int = 1
 var _eliminations: int = 0
 var _intermission_remaining: float = -1.0
 var _respawn_remaining: float = -1.0
+var _upgrade_selection_active: bool = false
+var _upgrade_overlay: ColorRect
+var _upgrade_heading: Label
+var _upgrade_choice_container: HBoxContainer
 
 
 func _ready() -> void:
@@ -48,7 +53,7 @@ func _process(delta: float) -> void:
 	if _status_label == null or _player == null:
 		return
 
-	if _alive_enemies.is_empty() and _intermission_remaining >= 0.0:
+	if not _upgrade_selection_active and _alive_enemies.is_empty() and _intermission_remaining >= 0.0:
 		_intermission_remaining = maxf(0.0, _intermission_remaining - delta)
 		if _intermission_remaining <= 0.0:
 			_wave_number += 1
@@ -98,8 +103,10 @@ func _process(delta: float) -> void:
 		target_health
 	]
 	if _wave_label != null:
-		if _alive_enemies.is_empty() and _intermission_remaining >= 0.0:
-			_wave_label.text = "WAVE %02d  //  AREA SECURED  //  NEXT IN %02d" % [_wave_number, ceili(_intermission_remaining)]
+		if _upgrade_selection_active:
+			_wave_label.text = "WAVE %02d  //  AREA SECURED  //  SELECT ONE UPGRADE" % _wave_number
+		elif _alive_enemies.is_empty() and _intermission_remaining >= 0.0:
+			_wave_label.text = "WAVE %02d  //  NEXT DEPLOYMENT IN %02d" % [_wave_number + 1, ceili(_intermission_remaining)]
 		else:
 			_wave_label.text = "ARENA ZERO     //     WAVE %02d" % _wave_number
 
@@ -281,7 +288,7 @@ func _on_enemy_died(enemy: Node) -> void:
 	_eliminations += 1
 	_alive_enemies.erase(enemy)
 	if _alive_enemies.is_empty():
-		_intermission_remaining = 3.0
+		_show_upgrade_selection()
 
 
 func _rebuild_navigation_grid() -> void:
@@ -300,6 +307,120 @@ func _rebuild_navigation_grid() -> void:
 
 func _on_cover_destroyed(_cover: Node) -> void:
 	_rebuild_navigation_grid()
+
+
+func _build_upgrade_overlay(hud_layer: CanvasLayer) -> void:
+	_upgrade_overlay = ColorRect.new()
+	_upgrade_overlay.name = "UpgradeOverlay"
+	_upgrade_overlay.color = Color(0.008, 0.018, 0.03, 0.86)
+	_upgrade_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_upgrade_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_upgrade_overlay.visible = false
+	hud_layer.add_child(_upgrade_overlay)
+
+	var panel := PanelContainer.new()
+	panel.name = "UpgradePanel"
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.offset_left = -500.0
+	panel.offset_right = 500.0
+	panel.offset_top = -205.0
+	panel.offset_bottom = 205.0
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.025, 0.065, 0.09, 0.98)
+	panel_style.border_color = Color(0.12, 0.62, 0.76, 0.92)
+	panel_style.border_width_left = 2
+	panel_style.border_width_top = 2
+	panel_style.border_width_right = 2
+	panel_style.border_width_bottom = 2
+	panel_style.corner_radius_top_left = 8
+	panel_style.corner_radius_top_right = 8
+	panel_style.corner_radius_bottom_left = 8
+	panel_style.corner_radius_bottom_right = 8
+	panel.add_theme_stylebox_override("panel", panel_style)
+	_upgrade_overlay.add_child(panel)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 14)
+	panel.add_child(layout)
+
+	_upgrade_heading = Label.new()
+	_upgrade_heading.text = "AREA SECURED"
+	_upgrade_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_upgrade_heading.add_theme_font_size_override("font_size", 25)
+	_upgrade_heading.add_theme_color_override("font_color", Color(0.65, 0.95, 1.0))
+	layout.add_child(_upgrade_heading)
+
+	var subtitle := Label.new()
+	subtitle.text = "SELECT ONE FIELD MODIFICATION // STACK UPGRADES BETWEEN WAVES"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 13)
+	subtitle.add_theme_color_override("font_color", Color(0.58, 0.72, 0.79))
+	layout.add_child(subtitle)
+
+	_upgrade_choice_container = HBoxContainer.new()
+	_upgrade_choice_container.add_theme_constant_override("separation", 12)
+	_upgrade_choice_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(_upgrade_choice_container)
+
+
+func _show_upgrade_selection() -> void:
+	if _upgrade_selection_active or _player == null:
+		return
+	_upgrade_selection_active = true
+	_intermission_remaining = -1.0
+	_player.set_physics_process(false)
+	_upgrade_overlay.visible = true
+	_upgrade_heading.text = "WAVE %02d CLEARED // SELECT ONE UPGRADE" % _wave_number
+	for child in _upgrade_choice_container.get_children():
+		child.queue_free()
+	var owned: Dictionary = _player.call("get_owned_upgrades")
+	var choices: Array[Dictionary] = UpgradeSystemScript.generate_choices(
+		_wave_number,
+		_wave_number * 7919 + _eliminations * 104729,
+		owned,
+		3
+	)
+	if choices.is_empty():
+		_upgrade_overlay.visible = false
+		_upgrade_selection_active = false
+		_intermission_remaining = 3.0
+		if float(_player.get("health")) > 0.0:
+			_player.set_physics_process(true)
+		return
+	for choice in choices:
+		var upgrade_id: String = str(choice["id"])
+		var button := Button.new()
+		button.name = "Upgrade_" + upgrade_id
+		button.text = "%s\n\n%s\n\nSELECT" % [str(choice["title"]), str(choice["description"])]
+		button.custom_minimum_size = Vector2(290.0, 185.0)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 18)
+		button.add_theme_color_override("font_color", Color(0.88, 0.97, 1.0))
+		button.add_theme_color_override("font_hover_color", Color(0.5, 0.96, 1.0))
+		var button_style := StyleBoxFlat.new()
+		button_style.bg_color = Color(0.035, 0.11, 0.15, 0.98)
+		button_style.border_color = Color(0.15, 0.47, 0.58, 0.9)
+		button_style.set_border_width_all(1)
+		button_style.set_corner_radius_all(5)
+		button.add_theme_stylebox_override("normal", button_style)
+		var hover_style: StyleBoxFlat = button_style.duplicate() as StyleBoxFlat
+		hover_style.bg_color = Color(0.055, 0.2, 0.25, 1.0)
+		hover_style.border_color = Color(0.35, 0.86, 0.96, 1.0)
+		button.add_theme_stylebox_override("hover", hover_style)
+		button.pressed.connect(Callable(self, "_on_upgrade_selected").bind(upgrade_id))
+		_upgrade_choice_container.add_child(button)
+
+
+func _on_upgrade_selected(upgrade_id: String) -> void:
+	if not _upgrade_selection_active or _player == null:
+		return
+	if not bool(_player.call("apply_upgrade", upgrade_id)):
+		return
+	_upgrade_overlay.visible = false
+	_upgrade_selection_active = false
+	_intermission_remaining = 3.0
+	if float(_player.get("health")) > 0.0:
+		_player.set_physics_process(true)
 
 
 func _build_hud() -> void:
@@ -341,6 +462,8 @@ func _build_hud() -> void:
 	crosshair.add_theme_color_override("font_color", Color(0.72, 0.96, 1.0, 0.92))
 	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_layer.add_child(crosshair)
+
+	_build_upgrade_overlay(hud_layer)
 
 
 func _add_box(parent: Node3D, object_name: String, box_position: Vector3, dimensions: Vector3, material: Material, with_collision: bool = true, surface: String = "concrete", is_cover: bool = false, navigation_blocking: bool = true) -> StaticBody3D:
