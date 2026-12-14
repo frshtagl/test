@@ -7,6 +7,7 @@ const ENEMY_SCRIPT: Script = preload("res://scripts/enemy_controller.gd")
 const COVER_SCRIPT: Script = preload("res://scripts/cover_system.gd")
 const TacticalAIScript = preload("res://scripts/tactical_ai.gd")
 const SquadTacticsScript = preload("res://scripts/squad_tactics.gd")
+const ThreatAwarenessScript = preload("res://scripts/threat_awareness.gd")
 
 var _player: CharacterBody3D
 var _target: StaticBody3D
@@ -57,10 +58,31 @@ func _process(delta: float) -> void:
 	var weapon_status: String = str(_player.call("get_weapon_status"))
 	var movement_status: String = "SLIDE" if bool(_player.call("is_sliding")) else "COMBAT READY"
 	var target_health: int = int(_target.get("health")) if _target != null and is_instance_valid(_target) else 0
-	_status_label.text = "VITALS   %03d HP     %03d STA\n%s\nHOSTILES   %02d     ELIMINATED   %03d\nTRAINING DRONE   %03d HP" % [
+	var threats: Array[Dictionary] = []
+	for enemy in get_tree().get_nodes_in_group("hostile_enemies"):
+		if is_instance_valid(enemy) and enemy.has_method("get_threat_snapshot"):
+			var threat: Dictionary = enemy.call("get_threat_snapshot")
+			if not threat.is_empty():
+				threats.append(threat)
+	var primary_threat: Dictionary = ThreatAwarenessScript.select_primary_threat(
+		Vector2(_player.global_position.x, _player.global_position.z),
+		_player.rotation.y,
+		threats,
+		22.0
+	)
+	var threat_text: String = "CLEAR // NO CONTACT"
+	if not primary_threat.is_empty():
+		threat_text = "%s // %s // %04.1f M" % [
+			str(primary_threat["sector"]),
+			str(primary_threat["kind"]),
+			float(primary_threat["distance"])
+		]
+	_status_label.text = "VITALS   %03d HP     %03d STA\nMODE   %s\n%s\nTHREAT   %s\nHOSTILES   %02d     ELIMINATED   %03d\nTRAINING DRONE   %03d HP" % [
 		player_health,
 		stamina,
+		movement_status,
 		weapon_status,
+		threat_text,
 		_alive_enemies.size(),
 		_eliminations,
 		target_health
