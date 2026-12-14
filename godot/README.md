@@ -41,6 +41,7 @@ The current project is a playable graybox combat sandbox: a modular industrial a
 - Deterministic A* navigation, cover-aware line of sight and stuck recovery.
 - Squad roles, ally separation and shared contact memory.
 - Wave composition scaling, elimination tracking and inter-wave countdown.
+- Three-card between-wave upgrade selection with deterministic offers and stackable damage, fire-rate, reload, armour, magazine and movement upgrades.
 - Eight-sector directional threat priority in the HUD.
 
 ### Destructible arena
@@ -87,13 +88,13 @@ This is a development APK signed with a temporary CI key, not a Play Store relea
 ## Automated validation
 
 The Godot 4.8 workflow imports the project and runs headless regression tests for:
-- Project, scene, camera, arena and HUD loading.
+- Project, scene, camera, arena, HUD and upgrade-overlay loading.
 - Weapon cadence, ammunition, reload and weapon switching.
 - First-person movement, stamina, crouch, slide, jump and landing.
 - A* navigation, cover routing and gunner peek selection.
 - Telegraph/windup/recovery attacks and squad role assignment.
 - Destructible cover damage stages and live navigation-grid updates.
-- Threat compass, enemy wave composition and player respawn.
+- Threat compass, enemy wave composition, upgrade selection/stacking and player respawn.
 - First-person weapon variant changes and muzzle-effect nodes.
 
 The Android workflow exports and validates the ARM64 APK manifest, archive and signature. The original Node.js gameplay tests and VTK mesh checks remain active in the repository quality workflow.
@@ -101,7 +102,7 @@ The Android workflow exports and validates the ARM64 APK manifest, archive and s
 ## Release requirements still outstanding
 
 - Production rigged GLB player/enemy characters and animated weapons.
-- Final animation clips, boss encounters, upgrade-selection screens and persistent progression.
+- Final animation clips, boss encounters, persistent progression and saved upgrade/run state.
 - Production VFX, audio, hit feedback and final environment art.
 - Physical Android device testing, frame pacing, thermals, memory and battery profiling.
 - Gradle-based signed AAB export using private GitHub Actions signing secrets.
