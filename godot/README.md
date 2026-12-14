@@ -2,30 +2,52 @@
 
 This is the native Godot 4 project. The original Three.js browser game remains in the repository as a preserved reference implementation.
 
-## Engine
+## Engine and platform
 
-- Godot 4.8 stable, pinned for reproducible editor and CI validation.
-- GDScript (no C# dependency).
-- Mobile renderer as the initial Android target.
-- Landscape orientation.
+- Godot 4.8 stable, pinned for reproducible CI validation.
+- GDScript, no C# runtime dependency.
+- Mobile renderer, landscape Android layout.
 - 60 Hz physics simulation.
+- Android arm64-v8a debug export, package \`com.frshtagl.arenazero\`.
 
-## Open the project
+## Open and run
 
 1. Install Godot 4.8 stable.
 2. Open this folder as a project in Godot.
-3. Run the main scene.
+3. Run \`scenes/main.tscn\`.
 
-The current scene is an intentionally small first-person graybox: one industrial training arena, one damageable target, the three weapon profiles and a first-pass mobile touch overlay. The primitive meshes are blockout geometry, not final production art.
+The current project is a playable graybox combat sandbox: a modular industrial arena, training target, wave-spawned Scout/Gunner/Heavy enemies, destructible composite cover, three weapon profiles and mobile touch controls. The procedural characters, weapon meshes and environment pieces are iteration/blockout art, not final AAA assets.
 
-## Native combat systems
+## Gameplay systems
 
-- Scout, Gunner and Heavy archetypes with distinct health, movement and attack profiles.
-- Deterministic A* navigation, cover-aware line of sight, flank/anchor/support squad roles and shared contact memory.
-- Telegraph/windup/recovery attack state machine, directional threat prioritisation and eight-sector threat compass.
-- Destructible composite cover with weapon-specific damage, intact/damaged/critical/destroyed states and navigation-grid rebuilds.
-- Wave 1 encounter director with escalating enemy composition, kill tracking and inter-wave countdown.
-- Procedural armoured enemy blockout meshes and an expanded industrial arena. These are iteration assets, not final production character/environment packs.
+### First-person controller
+- CharacterBody3D movement with acceleration, friction and normalised diagonal input.
+- Sprint, stamina drain/regeneration, crouch, slide, jump and landing.
+- Camera bob, crouch-height blending and weapon recoil.
+- Player downed state, timed respawn and temporary spawn protection.
+
+### Weapons and combat
+- ARC Rifle, BREACH-7 shotgun and LONGSHOT precision profiles.
+- Independent magazines/reserves, firing cadence, reload/cancel and timed weapon swaps.
+- Weapon-specific first-person geometry variants, muzzle flash, muzzle light and recoil.
+- Deterministic shotgun pellet spread, ray/sphere and ray/AABB hit resolution.
+- Head/torso hit zones and damage multipliers.
+
+### Tactical enemies and waves
+- Scout: aggressive close-range flanking.
+- Gunner: support positioning, cover-aware peeking and ranged attacks.
+- Heavy: anchor role, higher health and heavy telegraphed attacks.
+- Windup/attack/recovery state machine with visible attack telegraphs.
+- Deterministic A* navigation, cover-aware line of sight and stuck recovery.
+- Squad roles, ally separation and shared contact memory.
+- Wave composition scaling, elimination tracking and inter-wave countdown.
+- Eight-sector directional threat priority in the HUD.
+
+### Destructible arena
+- Weapon-specific cover damage multipliers.
+- Intact, damaged, critical and destroyed states.
+- Destroyed cover loses collision and is removed from the live navigation grid.
+- Industrial panels, overhead trusses, emissive lighting, fog and glow.
 
 ## Controls
 
@@ -37,42 +59,55 @@ Desktop:
 - 1 / 2 / 3 — switch weapon.
 - Shift — sprint.
 - C — crouch; press while sprinting to slide.
-- Mobile — left virtual stick, right-side look drag, FIRE, JUMP, RELOAD, SLIDE, SPRINT and SWAP touch controls.
 - Space — jump.
 - Escape — release/capture mouse.
 
 Android:
 - Left virtual stick — movement.
 - Right-side drag — look.
-- Fire, jump, reload, sprint and crouch touch zones.
+- FIRE, JUMP, RELOAD, SPRINT, CROUCH/SLIDE and SWAP touch controls.
 
 ## Application identity
 
 Original SVG assets provide the main launcher icon, Android adaptive foreground/background and monochrome themed icon. They are provisional v0.1 project artwork, not third-party downloads.
 
-## Android debug APK
+## Latest Android debug APK
 
-The repository includes an Android Debug APK export preset targeting arm64 and Android API 36. The GitHub Actions workflow builds an installable debug APK using Godot's matching export templates, OpenJDK 17 and the Android 36 SDK toolchain.
+<badge color="success">CI export verified</badge>
 
-- Workflow: .github/workflows/godot-android-debug.yml
-- Trigger: pull request changes to the Android export configuration, or manual workflow dispatch.
-- Artifact: arena-zero-android-debug-apk.
-- The CI signing key is temporary and is never committed.
-- This is a development APK, not a Play Store release.
+- [Download latest ARM64 debug APK](https://github.com/frshtagl/test/actions/runs/49298110225/artifacts/16755908856)
+- APK size: approximately 27.6 MB.
+- Package: \`com.frshtagl.arenazero\`.
+- Target SDK: 36; minimum SDK: 24.
+- Signature verification: APK v2 and v3 passed.
+- Artifact expires 28 December 2026.
 
-A Google Play AAB is a separate release milestone. Godot 4.8 requires a Gradle build for AAB export; release signing must use a private keystore stored in GitHub Actions secrets. Never commit the release keystore or passwords.
+This is a development APK signed with a temporary CI key, not a Play Store release.
 
 ## Automated validation
 
-The Godot workflow performs a headless editor import and runs:
+The Godot 4.8 workflow imports the project and runs headless regression tests for:
+- Project, scene, camera, arena and HUD loading.
+- Weapon cadence, ammunition, reload and weapon switching.
+- First-person movement, stamina, crouch, slide, jump and landing.
+- A* navigation, cover routing and gunner peek selection.
+- Telegraph/windup/recovery attacks and squad role assignment.
+- Destructible cover damage stages and live navigation-grid updates.
+- Threat compass, enemy wave composition and player respawn.
+- First-person weapon variant changes and muzzle-effect nodes.
 
-- Project/scene load smoke checks.
-- Weapon cadence and ammunition checks.
-- Reload completion and weapon-switch checks.
-- Required player, camera, arena, target and HUD node checks.
+The Android workflow exports and validates the ARM64 APK manifest, archive and signature. The original Node.js gameplay tests and VTK mesh checks remain active in the repository quality workflow.
 
-The Android debug workflow additionally validates the exported APK archive and package identifier. The original Node.js gameplay tests and VTK mesh checks remain in the existing quality workflow.
+## Release requirements still outstanding
 
-## Asset policy
+- Production rigged GLB player/enemy characters and animated weapons.
+- Final animation clips, boss encounters, upgrade-selection screens and persistent progression.
+- Production VFX, audio, hit feedback and final environment art.
+- Physical Android device testing, frame pacing, thermals, memory and battery profiling.
+- Gradle-based signed AAB export using private GitHub Actions signing secrets.
 
-Use Blender or another DCC tool for authored assets and export rigged/animated content as glTF 2.0 / GLB. Keep render meshes separate from low-cost collision proxies. See assets/README.md and the migration plan in docs/GODOT_ANDROID_MIGRATION.md.
+Never commit a production keystore or signing passwords.
+
+## Asset pipeline
+
+Use Blender or another DCC tool for authored assets and export rigged/animated content as glTF 2.0 / GLB. Keep render meshes separate from low-cost collision proxies. Track source, author, licence and attribution in an asset manifest. Preserve the legacy VTK assets and generator unchanged.
