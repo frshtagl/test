@@ -405,5 +405,25 @@ func get_ai_state() -> String:
 	return str(_brain.get("state", "approach"))
 
 
+func get_threat_snapshot() -> Dictionary:
+	if _is_dead:
+		return {}
+	var distance_to_player: float = global_position.distance_to(target_node.global_position) if target_node != null and is_instance_valid(target_node) else 99.0
+	var speed: float = float(ARCHETYPES[archetype]["speed"])
+	var time_to_impact: float
+	if str(_brain.get("state", "")) == "windup":
+		time_to_impact = maxf(0.0, float(_brain.get("state_time", 0.0)))
+	else:
+		time_to_impact = distance_to_player / maxf(0.5, speed) + float(_brain.get("attack_cooldown", 0.0))
+	var severity: float = 3.0 if archetype == "heavy" else 2.1 if archetype == "gunner" else 1.0
+	return {
+		"position": Vector2(global_position.x, global_position.z),
+		"severity": severity,
+		"time_to_impact": time_to_impact,
+		"kind": str(ARCHETYPES[archetype]["label"]),
+		"enemy": self
+	}
+
+
 func get_health_ratio() -> float:
 	return health / maxf(1.0, max_health)
