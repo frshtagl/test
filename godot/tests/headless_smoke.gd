@@ -295,17 +295,31 @@ func _run_tests() -> void:
 	if not _check(absf(float(cover_hit["health"]) - 158.25) < 0.00001, "Rifle cover damage should use its reduced cover multiplier."):
 		return
 	cover_hit = cover.call("take_cover_damage", "shotgun", 13.0)
-	if not _check(cover_hit["stage"] == "damaged", "Cover should enter the damaged visual state at the correct threshold."):
+	if not _check(absf(float(cover_hit["health"]) - 150.71) < 0.001, "Shotgun cover damage should use its pellet-cover multiplier."):
 		return
 	cover_hit = cover.call("take_cover_damage", "precision", 105.0)
-	if not _check(cover_hit["stage"] == "critical", "Cover should enter its critical state before destruction."):
-		return
-	cover_hit = cover.call("take_cover_damage", "precision", 105.0)
-	if not _check(bool(cover_hit["destroyed"]) and float(cover_hit["health"]) == 0.0, "Two precision hits should destroy a full-strength barricade."):
+	if not _check(bool(cover_hit["destroyed"]) and float(cover_hit["health"]) == 0.0, "A precision round should destroy cover after sufficient prior damage."):
 		return
 	cover_hit = cover.call("take_cover_damage", "rifle", 100.0)
 	if not _check(not bool(cover_hit["applied"]), "Destroyed cover must not receive additional damage."):
 		return
+	cover.free()
+
+	var stage_cover: StaticBody3D = CoverSystemScript.new()
+	stage_cover.call("configure", "stage-cover", 180.0)
+	for _i in range(3):
+		cover_hit = stage_cover.call("take_cover_damage", "rifle", 29.0)
+	if not _check(cover_hit["stage"] == "damaged", "Cover should enter the damaged visual state at 65 percent health."):
+		return
+	for _i in range(4):
+		cover_hit = stage_cover.call("take_cover_damage", "rifle", 29.0)
+	if not _check(cover_hit["stage"] == "critical", "Cover should enter its critical state below 20 percent health."):
+		return
+	for _i in range(2):
+		cover_hit = stage_cover.call("take_cover_damage", "rifle", 29.0)
+	if not _check(bool(cover_hit["destroyed"]) and float(cover_hit["health"]) == 0.0, "Repeated rifle impacts should eventually destroy the barricade."):
+		return
+	stage_cover.free()
 
 	var game: Node = MainScene.instantiate()
 	root.add_child(game)
