@@ -383,6 +383,20 @@ func _run_tests() -> void:
 	if not _check(mobile_buttons.has("fire") and mobile_buttons.has("weapon_next") and mobile_buttons.has("sprint"), "Mobile HUD should expose fire, weapon swap and sprint actions."):
 		return
 	var player_node: Node = game.get_node("Player")
+	if not _check(str(player_node.call("get_viewmodel_weapon_id")) == "rifle", "ARC Rifle should be the initial first-person weapon model."):
+		return
+	if not _check(bool(player_node.call("request_weapon_swap", "shotgun")), "Player should accept a BREACH-7 weapon swap."):
+		return
+	for _i in range(14):
+		await physics_frame
+	if not _check(str(player_node.call("get_viewmodel_weapon_id")) == "shotgun", "BREACH-7 swap should update the first-person weapon model."):
+		return
+	if not _check(bool(player_node.call("request_weapon_swap", "precision")), "Player should accept a LONGSHOT weapon swap."):
+		return
+	for _i in range(14):
+		await physics_frame
+	if not _check(str(player_node.call("get_viewmodel_weapon_id")) == "precision", "LONGSHOT swap should update the first-person weapon model."):
+		return
 	player_node.call("apply_damage", 150.0)
 	if not _check(float(player_node.get("health")) == 0.0, "Hostile attacks should be able to down the player."):
 		return
