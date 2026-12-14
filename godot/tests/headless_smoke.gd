@@ -11,6 +11,13 @@ const CoverSystemScript: Script = preload("res://scripts/cover_system.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_tests")
+	call_deferred("_watchdog")
+
+
+func _watchdog() -> void:
+	await create_timer(25.0).timeout
+	push_error("ARENA ZERO smoke test watchdog: test execution did not finish within 25 seconds.")
+	quit(2)
 
 
 func _check(condition: bool, message: String) -> bool:
