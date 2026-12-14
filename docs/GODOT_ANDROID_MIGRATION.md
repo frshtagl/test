@@ -73,12 +73,12 @@ The current project is a playable systems prototype, not a finished AAA release.
 
 ### Latest verified debug APK
 
-- [Download ARM64 APK](https://github.com/frshtagl/test/actions/runs/49298110225/artifacts/16755908856).
+- [Download ARM64 APK](https://github.com/frshtagl/test/actions/runs/49300458744/artifacts/16759496623).
 - Size: approximately 27.6 MB.
 - Target SDK 36; minimum SDK 24.
 - APK archive integrity passed.
 - APK v2/v3 signature verification passed.
-- SHA-256: \`40a32850b5abd309196adca39bdab30e961a67fbcc3d648210c21cf35a175561\`.
+- SHA-256: \`086892720c7ee8eab0660548b57f21c74883b1d69bf7166853bbf5330f93abff\`.
 - GitHub artifact expiry: 28 December 2026.
 
 A Google Play AAB is a separate release gate. Godot 4.8 requires a Gradle build for AAB export; release signing must use a private keystore and passwords stored only in GitHub Actions secrets. Never commit production signing material.
