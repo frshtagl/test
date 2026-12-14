@@ -370,7 +370,7 @@ static func create_tactical_brain(archetype: String, initial_target: Vector2, se
 
 
 static func step_tactical_brain(brain: Dictionary, delta: float, archetype: String, can_attack: bool, has_line_of_sight: bool, attack_rate: float) -> Dictionary:
-	var dt: float = clampf(delta, 0.0, 0.05)
+	var dt: float = maxf(0.0, delta)
 	brain["attack_cooldown"] = maxf(0.0, float(brain["attack_cooldown"]) - dt)
 	var state: String = str(brain["state"])
 	if state == "windup":
