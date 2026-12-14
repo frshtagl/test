@@ -87,8 +87,16 @@ jobs:
             build/arena-zero-debug.apk
           test -s godot/build/arena-zero-debug.apk
           unzip -t godot/build/arena-zero-debug.apk
-          "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging \
-            godot/build/arena-zero-debug.apk | grep "package: name='com.frshtagl.arenazero'"
+          APK_ANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | head -n 1)"
+          test -x "$APK_ANALYZER"
+          APP_ID="$("$APK_ANALYZER" manifest application-id godot/build/arena-zero-debug.apk)"
+          TARGET_SDK="$("$APK_ANALYZER" manifest target-sdk godot/build/arena-zero-debug.apk)"
+          MIN_SDK="$("$APK_ANALYZER" manifest min-sdk godot/build/arena-zero-debug.apk)"
+          test "$APP_ID" = "com.frshtagl.arenazero"
+          test "$TARGET_SDK" = "36"
+          test "$MIN_SDK" -ge "24"
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose godot/build/arena-zero-debug.apk
+          printf "Application ID: %s\\nTarget SDK: %s\\nMinimum SDK: %s\\n" "$APP_ID" "$TARGET_SDK" "$MIN_SDK"
           sha256sum godot/build/arena-zero-debug.apk
 
       - name: Upload Android debug APK
