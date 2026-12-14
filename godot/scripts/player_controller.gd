@@ -143,7 +143,18 @@ func _fire_hitscan() -> void:
 			obstacles,
 			targets
 		)
-		if str(hit.get("kind", "miss")) != "enemy":
+		var hit_kind: String = str(hit.get("kind", "miss"))
+		if hit_kind == "obstacle":
+			var obstacle: Object = hit.get("obstacle")
+			if obstacle != null and obstacle.has_method("take_cover_damage"):
+				obstacle.call(
+					"take_cover_damage",
+					_weapon_system.get_active_weapon_id(),
+					float(profile["damage"]),
+					_damage_multiplier
+				)
+			continue
+		if hit_kind != "enemy":
 			continue
 
 		var victim: Object = hit.get("target")
@@ -168,7 +179,9 @@ func _collect_arena_obstacles() -> Array[Dictionary]:
 	for obstacle_node in get_tree().get_nodes_in_group("arena_obstacles"):
 		var data: Variant = obstacle_node.get_meta("obstacle_data", {})
 		if data is Dictionary and not data.is_empty():
-			result.append(data)
+			var obstacle_data: Dictionary = data.duplicate()
+			obstacle_data["node"] = obstacle_node
+			result.append(obstacle_data)
 	return result
 
 
