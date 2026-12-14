@@ -95,11 +95,12 @@ func _end_touch(index: int) -> void:
 func _get_button_rects() -> Dictionary:
 	var viewport_size: Vector2 = get_viewport_rect().size
 	return {
-		"fire": Rect2(viewport_size - Vector2(142.0, 174.0), Vector2(112.0, 112.0)),
-		"jump": Rect2(viewport_size - Vector2(262.0, 274.0), Vector2(82.0, 82.0)),
-		"reload": Rect2(viewport_size - Vector2(260.0, 160.0), Vector2(72.0, 72.0)),
-		"crouch": Rect2(viewport_size - Vector2(358.0, 160.0), Vector2(72.0, 72.0)),
-		"sprint": Rect2(Vector2(24.0, viewport_size.y - 252.0), Vector2(82.0, 58.0))
+		"fire": Rect2(viewport_size - Vector2(154.0, 188.0), Vector2(122.0, 122.0)),
+		"jump": Rect2(viewport_size - Vector2(286.0, 288.0), Vector2(86.0, 86.0)),
+		"reload": Rect2(viewport_size - Vector2(278.0, 184.0), Vector2(78.0, 78.0)),
+		"crouch": Rect2(viewport_size - Vector2(372.0, 184.0), Vector2(78.0, 78.0)),
+		"weapon_next": Rect2(viewport_size - Vector2(278.0, 382.0), Vector2(78.0, 66.0)),
+		"sprint": Rect2(Vector2(28.0, viewport_size.y - 244.0), Vector2(104.0, 66.0))
 	}
 
 
@@ -108,23 +109,47 @@ func _draw() -> void:
 		return
 
 	var viewport_size: Vector2 = get_viewport_rect().size
-	var joystick_center: Vector2 = _move_origin if _move_touch_index != -1 else Vector2(132.0, viewport_size.y - 132.0)
-	draw_circle(joystick_center, JOYSTICK_RADIUS, Color(0.12, 0.68, 0.82, 0.16))
-	draw_arc(joystick_center, JOYSTICK_RADIUS, 0.0, TAU, 48, Color(0.35, 0.86, 0.96, 0.55), 2.0)
-	draw_circle(joystick_center + _move_vector * 48.0, 28.0, Color(0.36, 0.83, 0.94, 0.42))
+	var joystick_center: Vector2 = _move_origin if _move_touch_index != -1 else Vector2(138.0, viewport_size.y - 138.0)
+	draw_circle(joystick_center, JOYSTICK_RADIUS + 9.0, Color(0.015, 0.04, 0.065, 0.42))
+	draw_circle(joystick_center, JOYSTICK_RADIUS, Color(0.08, 0.34, 0.44, 0.20))
+	draw_arc(joystick_center, JOYSTICK_RADIUS, 0.0, TAU, 56, Color(0.35, 0.86, 0.96, 0.62), 2.5)
+	for tick in range(8):
+		var angle: float = float(tick) * TAU / 8.0
+		var inner: Vector2 = joystick_center + Vector2(cos(angle), sin(angle)) * (JOYSTICK_RADIUS - 8.0)
+		var outer: Vector2 = joystick_center + Vector2(cos(angle), sin(angle)) * (JOYSTICK_RADIUS + 1.0)
+		draw_line(inner, outer, Color(0.55, 0.9, 0.98, 0.58), 2.0)
+	draw_circle(joystick_center + _move_vector * 49.0, 30.0, Color(0.18, 0.72, 0.86, 0.48))
+	draw_arc(joystick_center + _move_vector * 49.0, 30.0, 0.0, TAU, 36, Color(0.72, 0.96, 1.0, 0.82), 2.0)
 
 	var font: Font = get_theme_default_font()
 	if font == null:
 		return
-
+	var labels: Dictionary = {
+		"fire": "FIRE",
+		"jump": "JUMP",
+		"reload": "RELOAD",
+		"crouch": "SLIDE",
+		"weapon_next": "SWAP",
+		"sprint": "SPRINT"
+	}
 	var buttons: Dictionary = _get_button_rects()
 	for action in buttons.keys():
 		var rect: Rect2 = buttons[action]
-		var center: Vector2 = rect.get_center()
 		var active: bool = _active_actions.has(action)
-		var radius: float = minf(rect.size.x, rect.size.y) * 0.5
-		var fill: Color = Color(0.08, 0.62, 0.78, 0.30) if active else Color(0.06, 0.15, 0.22, 0.48)
-		var outline: Color = Color(0.35, 0.88, 0.98, 0.9) if active else Color(0.45, 0.72, 0.82, 0.58)
-		draw_circle(center, radius, fill)
-		draw_arc(center, radius, 0.0, TAU, 36, outline, 2.0)
-		draw_string(font, Vector2(rect.position.x, center.y + 5.0), str(action).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 14, Color(0.88, 0.97, 1.0, 0.95))
+		var is_primary: bool = action == "fire"
+		var fill: Color = Color(0.02, 0.47, 0.59, 0.52) if active else Color(0.025, 0.075, 0.11, 0.66)
+		var outline: Color = Color(0.45, 0.94, 1.0, 0.98) if active else Color(0.34, 0.73, 0.84, 0.72)
+		draw_rect(rect, fill, true)
+		draw_rect(rect, outline, false, 2.0)
+		draw_rect(Rect2(rect.position + Vector2(7.0, 7.0), Vector2(rect.size.x - 14.0, 3.0)), outline, true)
+		var center_y: float = rect.position.y + rect.size.y * 0.5 + 6.0
+		var font_size: int = 17 if is_primary else 14
+		draw_string(
+			font,
+			Vector2(rect.position.x, center_y),
+			str(labels[action]),
+			HORIZONTAL_ALIGNMENT_CENTER,
+			rect.size.x,
+			font_size,
+			Color(0.91, 0.98, 1.0, 0.98)
+		)
