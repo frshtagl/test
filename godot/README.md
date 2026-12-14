@@ -76,11 +76,12 @@ Original SVG assets provide the main launcher icon, Android adaptive foreground/
 
 **CI export verified.**
 
-- [Download latest ARM64 debug APK](https://github.com/frshtagl/test/actions/runs/49298110225/artifacts/16755908856)
+- [Download latest ARM64 debug APK](https://github.com/frshtagl/test/actions/runs/49300458744/artifacts/16759496623)
 - APK size: approximately 27.6 MB.
 - Package: \`com.frshtagl.arenazero\`.
 - Target SDK: 36; minimum SDK: 24.
 - Signature verification: APK v2 and v3 passed.
+- APK SHA-256: `086892720c7ee8eab0660548b57f21c74883b1d69bf7166853bbf5330f93abff`.
 - Artifact expires 28 December 2026.
 
 This is a development APK signed with a temporary CI key, not a Play Store release.
