@@ -103,6 +103,11 @@ func _build_world() -> void:
 	environment.ambient_light_color = Color(0.30, 0.42, 0.54, 1.0)
 	environment.ambient_light_energy = 0.72
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.16, 0.25, 0.32, 1.0)
+	environment.fog_density = 0.006
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.28
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	world_environment.environment = environment
 	add_child(world_environment)
@@ -135,6 +140,8 @@ func _build_arena() -> void:
 	var cover_material := _make_material(Color(0.14, 0.19, 0.23), 0.68, 0.4)
 	var accent_material := _make_material(Color(0.02, 0.26, 0.32), 0.45, 0.3, Color(0.0, 0.38, 0.52))
 	var warning_material := _make_material(Color(0.35, 0.15, 0.055), 0.35, 0.48, Color(0.8, 0.18, 0.025))
+	var panel_material := _make_material(Color(0.035, 0.07, 0.09), 0.82, 0.34)
+	var light_strip_material := _make_material(Color(0.025, 0.22, 0.28), 0.35, 0.24, Color(0.0, 0.48, 0.72))
 
 	_add_box(arena, "Floor", Vector3(0.0, -0.5, 0.0), Vector3(34.0, 1.0, 34.0), floor_material, true, "concrete", false, false)
 	_add_box(arena, "NorthWall", Vector3(0.0, 2.0, -17.0), Vector3(34.0, 4.0, 1.0), wall_material)
@@ -156,6 +163,30 @@ func _build_arena() -> void:
 	_add_box(arena, "LaneMarkRight", Vector3(7.2, 0.012, 0.0), Vector3(0.08, 0.02, 25.0), accent_material, false, "concrete", false, false)
 	_add_box(arena, "HazardStripNorth", Vector3(0.0, 0.015, -14.5), Vector3(12.0, 0.025, 0.12), warning_material, false, "concrete", false, false)
 	_add_box(arena, "HazardStripSouth", Vector3(0.0, 0.015, 14.5), Vector3(12.0, 0.025, 0.12), warning_material, false, "concrete", false, false)
+
+	for panel_index in range(7):
+		var panel_x: float = -12.0 + float(panel_index) * 4.0
+		_add_box(arena, "NorthWallPanel_%02d" % panel_index, Vector3(panel_x, 2.0, -16.43), Vector3(2.9, 2.5, 0.055), panel_material, false, "concrete", false, false)
+		_add_box(arena, "SouthWallPanel_%02d" % panel_index, Vector3(panel_x, 2.0, 16.43), Vector3(2.9, 2.5, 0.055), panel_material, false, "concrete", false, false)
+		_add_box(arena, "NorthWallLight_%02d" % panel_index, Vector3(panel_x, 3.55, -16.37), Vector3(1.2, 0.055, 0.025), light_strip_material, false, "concrete", false, false)
+		_add_box(arena, "SouthWallLight_%02d" % panel_index, Vector3(panel_x, 3.55, 16.37), Vector3(1.2, 0.055, 0.025), light_strip_material, false, "concrete", false, false)
+
+	for beam_index in range(5):
+		var beam_z: float = -12.0 + float(beam_index) * 6.0
+		_add_box(arena, "OverheadTruss_%02d" % beam_index, Vector3(0.0, 4.15, beam_z), Vector3(31.0, 0.24, 0.42), wall_material, false, "concrete", false, false)
+		_add_box(arena, "TrussLight_%02d" % beam_index, Vector3(0.0, 4.0, beam_z), Vector3(8.0, 0.045, 0.08), light_strip_material, false, "concrete", false, false)
+
+	for light_index in range(4):
+		var light_x: float = -11.5 if light_index % 2 == 0 else 11.5
+		var light_z: float = -11.5 if light_index < 2 else 11.5
+		var arena_light := OmniLight3D.new()
+		arena_light.name = "ArenaAccentLight_%02d" % light_index
+		arena_light.position = Vector3(light_x, 3.15, light_z)
+		arena_light.light_color = Color(0.12, 0.58, 0.78) if light_index % 2 == 0 else Color(0.92, 0.34, 0.12)
+		arena_light.light_energy = 0.9
+		arena_light.omni_range = 7.5
+		arena_light.shadow_enabled = false
+		arena.add_child(arena_light)
 
 
 func _create_target() -> StaticBody3D:
