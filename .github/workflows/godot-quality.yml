@@ -1,0 +1,34 @@
+name: ARENA ZERO Godot Android checks
+
+on:
+  pull_request:
+    paths:
+      - "godot/**"
+      - "docs/GODOT_ANDROID_MIGRATION.md"
+      - ".github/workflows/godot-quality.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  godot-headless:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pinned Godot 4.8
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+
+      - name: Verify engine and import project
+        run: |
+          godot --version
+          godot --headless --editor --path godot --quit
+
+      - name: Run Godot headless smoke tests
+        run: godot --headless --path godot --script res://tests/headless_smoke.gd
