@@ -66,6 +66,8 @@ func _process(delta: float) -> void:
 		_respawn_remaining = maxf(0.0, _respawn_remaining - delta)
 		if _respawn_remaining <= 0.0:
 			_player.call("respawn", Vector3(0.0, 0.0, 8.0))
+			if _upgrade_selection_active:
+				_player.set_physics_process(false)
 			_respawn_remaining = -1.0
 
 	var player_health: int = int(_player.get("health"))
@@ -340,6 +342,7 @@ func _build_upgrade_overlay(hud_layer: CanvasLayer) -> void:
 	_upgrade_overlay.add_child(panel)
 
 	var layout := VBoxContainer.new()
+	layout.name = "UpgradeLayout"
 	layout.add_theme_constant_override("separation", 14)
 	panel.add_child(layout)
 
@@ -358,6 +361,7 @@ func _build_upgrade_overlay(hud_layer: CanvasLayer) -> void:
 	layout.add_child(subtitle)
 
 	_upgrade_choice_container = HBoxContainer.new()
+	_upgrade_choice_container.name = "UpgradeChoices"
 	_upgrade_choice_container.add_theme_constant_override("separation", 12)
 	_upgrade_choice_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.add_child(_upgrade_choice_container)
