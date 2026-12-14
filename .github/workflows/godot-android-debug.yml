@@ -84,7 +84,7 @@ jobs:
           mkdir -p godot/build
           godot --headless --path godot \
             --export-debug "Android Debug APK" \
-            godot/build/arena-zero-debug.apk
+            build/arena-zero-debug.apk
           test -s godot/build/arena-zero-debug.apk
           unzip -t godot/build/arena-zero-debug.apk
           "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging \
