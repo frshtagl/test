@@ -128,7 +128,7 @@ func _draw() -> void:
 		"fire": "FIRE",
 		"jump": "JUMP",
 		"reload": "RELOAD",
-		"crouch": "SLIDE",
+		"crouch": "SLIDE" if _active_actions.has("sprint") else "CROUCH",
 		"weapon_next": "SWAP",
 		"sprint": "SPRINT"
 	}
