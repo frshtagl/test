@@ -3,10 +3,20 @@ extends Node3D
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const MOBILE_HUD_SCENE: PackedScene = preload("res://scenes/mobile_hud.tscn")
 const TARGET_SCRIPT: Script = preload("res://scripts/training_target.gd")
+const ENEMY_SCRIPT: Script = preload("res://scripts/enemy_controller.gd")
+const COVER_SCRIPT: Script = preload("res://scripts/cover_system.gd")
+const TacticalAIScript = preload("res://scripts/tactical_ai.gd")
+const SquadTacticsScript = preload("res://scripts/squad_tactics.gd")
 
 var _player: CharacterBody3D
 var _target: StaticBody3D
 var _status_label: Label
+var _wave_label: Label
+var _navigation_grid: Dictionary = {}
+var _alive_enemies: Array[Node] = []
+var _wave_number: int = 1
+var _eliminations: int = 0
+var _intermission_remaining: float = -1.0
 
 
 func _ready() -> void:
@@ -16,6 +26,7 @@ func _ready() -> void:
 
 	_build_world()
 	_build_arena()
+	_rebuild_navigation_grid()
 
 	var mobile_hud: Node = MOBILE_HUD_SCENE.instantiate()
 	mobile_hud.name = "MobileHUD"
@@ -28,24 +39,37 @@ func _ready() -> void:
 
 	_target = _create_target()
 	_build_hud()
+	_spawn_wave()
 
 
-func _process(_delta: float) -> void:
-	if _status_label == null or _player == null or _target == null:
+func _process(delta: float) -> void:
+	if _status_label == null or _player == null:
 		return
 
+	if _alive_enemies.is_empty() and _intermission_remaining >= 0.0:
+		_intermission_remaining = maxf(0.0, _intermission_remaining - delta)
+		if _intermission_remaining <= 0.0:
+			_wave_number += 1
+			_spawn_wave()
+
 	var player_health: int = int(_player.get("health"))
-	var target_health: int = int(_target.get("health"))
-	var weapon_status: String = str(_player.call("get_weapon_status"))
 	var stamina: int = int(_player.call("get_stamina"))
-	var movement_status: String = "SLIDE" if bool(_player.call("is_sliding")) else "FIELD READY"
-	_status_label.text = "ARENA ZERO  //  ANDROID VERTICAL SLICE\nHP %03d  |  STA %03d  |  %s\n%s\nTARGET %03d\nWASD MOVE  •  MOUSE LOOK  •  LMB FIRE  •  R RELOAD" % [
+	var weapon_status: String = str(_player.call("get_weapon_status"))
+	var movement_status: String = "SLIDE" if bool(_player.call("is_sliding")) else "COMBAT READY"
+	var target_health: int = int(_target.get("health")) if _target != null and is_instance_valid(_target) else 0
+	_status_label.text = "VITALS   %03d HP     %03d STA\n%s\nHOSTILES   %02d     ELIMINATED   %03d\nTRAINING DRONE   %03d HP" % [
 		player_health,
 		stamina,
-		movement_status,
 		weapon_status,
+		_alive_enemies.size(),
+		_eliminations,
 		target_health
 	]
+	if _wave_label != null:
+		if _alive_enemies.is_empty() and _intermission_remaining >= 0.0:
+			_wave_label.text = "WAVE %02d  //  AREA SECURED  //  NEXT IN %02d" % [_wave_number, ceili(_intermission_remaining)]
+		else:
+			_wave_label.text = "ARENA ZERO     //     WAVE %02d" % _wave_number
 
 
 func _build_world() -> void:
@@ -55,17 +79,28 @@ func _build_world() -> void:
 	environment.background_color = Color(0.012, 0.018, 0.03, 1.0)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.30, 0.42, 0.54, 1.0)
-	environment.ambient_light_energy = 0.62
+	environment.ambient_light_energy = 0.72
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	world_environment.environment = environment
 	add_child(world_environment)
 
 	var key_light := DirectionalLight3D.new()
 	key_light.name = "ArenaKeyLight"
 	key_light.rotation_degrees = Vector3(-52.0, -32.0, 0.0)
-	key_light.light_energy = 1.25
+	key_light.light_energy = 1.35
 	key_light.shadow_enabled = true
+	key_light.directional_shadow_max_distance = 32.0
 	add_child(key_light)
+
+	var fill_light := OmniLight3D.new()
+	fill_light.name = "CoreFillLight"
+	fill_light.position = Vector3(0.0, 5.0, -2.0)
+	fill_light.light_color = Color(0.12, 0.58, 0.72)
+	fill_light.light_energy = 1.4
+	fill_light.omni_range = 13.0
+	fill_light.shadow_enabled = false
+	add_child(fill_light)
 
 
 func _build_arena() -> void:
@@ -73,12 +108,13 @@ func _build_arena() -> void:
 	arena.name = "Arena"
 	add_child(arena)
 
-	var floor_material := _make_material(Color(0.075, 0.095, 0.12), 0.68, 0.48)
-	var wall_material := _make_material(Color(0.11, 0.15, 0.19), 0.72, 0.38)
-	var cover_material := _make_material(Color(0.18, 0.23, 0.27), 0.55, 0.52)
+	var floor_material := _make_material(Color(0.055, 0.075, 0.095), 0.76, 0.42)
+	var wall_material := _make_material(Color(0.085, 0.12, 0.16), 0.78, 0.34)
+	var cover_material := _make_material(Color(0.14, 0.19, 0.23), 0.68, 0.4)
 	var accent_material := _make_material(Color(0.02, 0.26, 0.32), 0.45, 0.3, Color(0.0, 0.38, 0.52))
+	var warning_material := _make_material(Color(0.35, 0.15, 0.055), 0.35, 0.48, Color(0.8, 0.18, 0.025))
 
-	_add_box(arena, "Floor", Vector3(0.0, -0.5, 0.0), Vector3(34.0, 1.0, 34.0), floor_material)
+	_add_box(arena, "Floor", Vector3(0.0, -0.5, 0.0), Vector3(34.0, 1.0, 34.0), floor_material, true, "concrete", false, false)
 	_add_box(arena, "NorthWall", Vector3(0.0, 2.0, -17.0), Vector3(34.0, 4.0, 1.0), wall_material)
 	_add_box(arena, "SouthWall", Vector3(0.0, 2.0, 17.0), Vector3(34.0, 4.0, 1.0), wall_material)
 	_add_box(arena, "WestWall", Vector3(-17.0, 2.0, 0.0), Vector3(1.0, 4.0, 34.0), wall_material)
@@ -86,19 +122,27 @@ func _build_arena() -> void:
 
 	_add_box(arena, "CoverLeft", Vector3(-4.2, 0.7, 0.2), Vector3(2.5, 1.4, 1.25), cover_material, true, "composite", true)
 	_add_box(arena, "CoverRight", Vector3(4.2, 0.7, -2.8), Vector3(2.5, 1.4, 1.25), cover_material, true, "composite", true)
+	_add_box(arena, "CoverNorthWest", Vector3(-8.0, 0.62, -8.2), Vector3(2.2, 1.24, 1.0), cover_material, true, "composite", true)
+	_add_box(arena, "CoverNorthEast", Vector3(8.0, 0.62, -8.2), Vector3(2.2, 1.24, 1.0), cover_material, true, "composite", true)
 	_add_box(arena, "CentrePillar", Vector3(0.0, 1.6, -3.8), Vector3(1.0, 3.2, 1.0), wall_material)
+	_add_box(arena, "WestPillar", Vector3(-12.0, 1.5, 0.0), Vector3(0.8, 3.0, 0.8), wall_material)
+	_add_box(arena, "EastPillar", Vector3(12.0, 1.5, 0.0), Vector3(0.8, 3.0, 0.8), wall_material)
 
-	_add_box(arena, "NorthAccent", Vector3(0.0, 3.35, -16.42), Vector3(10.0, 0.08, 0.05), accent_material, false)
-	_add_box(arena, "SouthAccent", Vector3(0.0, 3.35, 16.42), Vector3(10.0, 0.08, 0.05), accent_material, false)
+	_add_box(arena, "NorthAccent", Vector3(0.0, 3.35, -16.42), Vector3(10.0, 0.08, 0.05), accent_material, false, "concrete", false, false)
+	_add_box(arena, "SouthAccent", Vector3(0.0, 3.35, 16.42), Vector3(10.0, 0.08, 0.05), accent_material, false, "concrete", false, false)
+	_add_box(arena, "LaneMarkLeft", Vector3(-7.2, 0.012, 0.0), Vector3(0.08, 0.02, 25.0), accent_material, false, "concrete", false, false)
+	_add_box(arena, "LaneMarkRight", Vector3(7.2, 0.012, 0.0), Vector3(0.08, 0.02, 25.0), accent_material, false, "concrete", false, false)
+	_add_box(arena, "HazardStripNorth", Vector3(0.0, 0.015, -14.5), Vector3(12.0, 0.025, 0.12), warning_material, false, "concrete", false, false)
+	_add_box(arena, "HazardStripSouth", Vector3(0.0, 0.015, 14.5), Vector3(12.0, 0.025, 0.12), warning_material, false, "concrete", false, false)
 
 
 func _create_target() -> StaticBody3D:
 	var target := StaticBody3D.new()
 	target.name = "TrainingTarget"
 	target.set_script(TARGET_SCRIPT)
-	target.position = Vector3(0.0, 0.9, -9.0)
+	target.position = Vector3(-8.0, 0.9, -11.0)
 
-	var target_material := _make_material(Color(0.48, 0.12, 0.09), 0.52, 0.35, Color(0.42, 0.045, 0.02))
+	var target_material := _make_material(Color(0.34, 0.11, 0.09), 0.52, 0.35, Color(0.42, 0.045, 0.02))
 	var target_mesh := MeshInstance3D.new()
 	target_mesh.name = "MeshInstance3D"
 	var box_mesh := BoxMesh.new()
@@ -117,6 +161,84 @@ func _create_target() -> StaticBody3D:
 	return target
 
 
+func _spawn_wave() -> void:
+	_intermission_remaining = -1.0
+	_alive_enemies.clear()
+	var enemy_types: Array[String] = ["scout", "scout", "gunner", "heavy"]
+	var extra_scouts: int = mini(3, maxi(0, _wave_number - 1))
+	var extra_gunners: int = mini(2, floori(float(_wave_number - 1) / 2.0))
+	var extra_heavies: int = mini(2, floori(float(_wave_number - 1) / 3.0))
+	for _i in range(extra_scouts):
+		enemy_types.append("scout")
+	for _i in range(extra_gunners):
+		enemy_types.append("gunner")
+	for _i in range(extra_heavies):
+		enemy_types.append("heavy")
+
+	var spawn_points: Array[Vector3] = [
+		Vector3(-13.0, 0.0, -12.0),
+		Vector3(13.0, 0.0, -12.0),
+		Vector3(-13.0, 0.0, 1.0),
+		Vector3(13.0, 0.0, 1.0),
+		Vector3(-8.0, 0.0, -13.0),
+		Vector3(8.0, 0.0, -13.0),
+		Vector3(-13.0, 0.0, -7.0),
+		Vector3(13.0, 0.0, -7.0),
+		Vector3(-5.0, 0.0, 13.0),
+		Vector3(5.0, 0.0, 13.0)
+	]
+	for index in range(enemy_types.size()):
+		var assignment: Dictionary = SquadTacticsScript.create_squad_assignment(enemy_types[index], index + 1, _wave_number, 4)
+		var spawn_position: Vector3 = spawn_points[index % spawn_points.size()]
+		_create_enemy(enemy_types[index], spawn_position, assignment, index + 1)
+	if _wave_label != null:
+		_wave_label.text = "INCOMING  //  WAVE %02d" % _wave_number
+
+
+func _create_enemy(enemy_type: String, spawn_position: Vector3, assignment: Dictionary, sequence: int) -> void:
+	var enemy := CharacterBody3D.new()
+	enemy.name = "%s_W%02d_%02d" % [enemy_type.to_upper(), _wave_number, sequence]
+	enemy.position = spawn_position
+	enemy.set_script(ENEMY_SCRIPT)
+	enemy.call(
+		"configure",
+		enemy_type,
+		_player,
+		_navigation_grid,
+		assignment,
+		_wave_number,
+		sequence * 113 + _wave_number * 701
+	)
+	enemy.connect("died", Callable(self, "_on_enemy_died"))
+	add_child(enemy)
+	_alive_enemies.append(enemy)
+
+
+func _on_enemy_died(enemy: Node) -> void:
+	_eliminations += 1
+	_alive_enemies.erase(enemy)
+	if _alive_enemies.is_empty():
+		_intermission_remaining = 3.0
+
+
+func _rebuild_navigation_grid() -> void:
+	var obstacles: Array[Dictionary] = []
+	for obstacle_node in get_tree().get_nodes_in_group("arena_navigation_obstacles"):
+		if not is_instance_valid(obstacle_node):
+			continue
+		var data: Variant = obstacle_node.get_meta("obstacle_data", {})
+		if data is Dictionary and not data.is_empty():
+			obstacles.append(data)
+	_navigation_grid = TacticalAIScript.create_navigation_grid(obstacles, -15.5, 15.5, 1.25, 0.8)
+	for enemy in get_tree().get_nodes_in_group("hostile_enemies"):
+		if is_instance_valid(enemy) and enemy.has_method("set_navigation_grid"):
+			enemy.call("set_navigation_grid", _navigation_grid)
+
+
+func _on_cover_destroyed(_cover: Node) -> void:
+	_rebuild_navigation_grid()
+
+
 func _build_hud() -> void:
 	var hud_layer := CanvasLayer.new()
 	hud_layer.name = "HUD"
@@ -125,26 +247,43 @@ func _build_hud() -> void:
 	_status_label = Label.new()
 	_status_label.name = "Status"
 	_status_label.position = Vector2(24.0, 20.0)
-	_status_label.add_theme_font_size_override("font_size", 18)
+	_status_label.add_theme_font_size_override("font_size", 17)
 	_status_label.add_theme_color_override("font_color", Color(0.78, 0.93, 1.0, 0.96))
+	_status_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+	_status_label.add_theme_constant_override("shadow_offset_x", 2)
+	_status_label.add_theme_constant_override("shadow_offset_y", 2)
 	_status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_layer.add_child(_status_label)
 
+	_wave_label = Label.new()
+	_wave_label.name = "WaveStatus"
+	_wave_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_wave_label.offset_top = 22.0
+	_wave_label.offset_bottom = 54.0
+	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_wave_label.add_theme_font_size_override("font_size", 19)
+	_wave_label.add_theme_color_override("font_color", Color(0.42, 0.9, 1.0, 0.96))
+	_wave_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
+	_wave_label.add_theme_constant_override("shadow_offset_x", 2)
+	_wave_label.add_theme_constant_override("shadow_offset_y", 2)
+	_wave_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_layer.add_child(_wave_label)
+
 	var crosshair := Label.new()
 	crosshair.name = "Crosshair"
-	crosshair.text = "+"
+	crosshair.text = "⊕"
 	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	crosshair.position = Vector2(-8.0, -15.0)
-	crosshair.add_theme_font_size_override("font_size", 28)
+	crosshair.position = Vector2(-10.0, -16.0)
+	crosshair.add_theme_font_size_override("font_size", 26)
 	crosshair.add_theme_color_override("font_color", Color(0.72, 0.96, 1.0, 0.92))
 	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_layer.add_child(crosshair)
 
 
-func _add_box(parent: Node3D, object_name: String, position: Vector3, dimensions: Vector3, material: Material, with_collision: bool = true, surface: String = "concrete", is_cover: bool = false) -> StaticBody3D:
+func _add_box(parent: Node3D, object_name: String, box_position: Vector3, dimensions: Vector3, material: Material, with_collision: bool = true, surface: String = "concrete", is_cover: bool = false, navigation_blocking: bool = true) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = object_name
-	body.position = position
+	body.position = box_position
 
 	var mesh_instance := MeshInstance3D.new()
 	var box_mesh := BoxMesh.new()
@@ -160,17 +299,25 @@ func _add_box(parent: Node3D, object_name: String, position: Vector3, dimensions
 		collision.shape = box_shape
 		body.add_child(collision)
 		body.add_to_group("arena_obstacles")
+		if navigation_blocking:
+			body.add_to_group("arena_navigation_obstacles")
 		body.set_meta("obstacle_data", {
 			"id": object_name,
-			"x": position.x,
-			"z": position.z,
+			"x": box_position.x,
+			"z": box_position.z,
 			"halfX": dimensions.x * 0.5,
 			"halfZ": dimensions.z * 0.5,
-			"centerY": position.y,
+			"centerY": box_position.y,
 			"halfY": dimensions.y * 0.5,
 			"material": surface,
-			"cover": is_cover
+			"cover": is_cover,
+			"node": body
 		})
+
+	if is_cover:
+		body.set_script(COVER_SCRIPT)
+		body.call("configure", object_name, 180.0)
+		body.connect("cover_destroyed", Callable(self, "_on_cover_destroyed"))
 
 	parent.add_child(body)
 	return body
