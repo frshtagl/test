@@ -8,6 +8,7 @@ const TacticalAIScript: Script = preload("res://scripts/tactical_ai.gd")
 const SquadTacticsScript: Script = preload("res://scripts/squad_tactics.gd")
 const CoverSystemScript: Script = preload("res://scripts/cover_system.gd")
 const ThreatAwarenessScript: Script = preload("res://scripts/threat_awareness.gd")
+const UpgradeSystemScript: Script = preload("res://scripts/upgrade_system.gd")
 
 
 func _initialize() -> void:
@@ -312,6 +313,22 @@ func _run_tests() -> void:
 	if not _check(primary_threat.get("kind") == "HEAVY" and primary_threat.get("sector") == "LEFT", "Threat priority should favour the nearest urgent heavy attacker."):
 		return
 
+
+	var upgrade_choices_a: Array[Dictionary] = UpgradeSystemScript.generate_choices(4, 12345, {}, 3)
+	var upgrade_choices_b: Array[Dictionary] = UpgradeSystemScript.generate_choices(4, 12345, {}, 3)
+	if not _check(upgrade_choices_a.size() == 3 and upgrade_choices_a == upgrade_choices_b, "Upgrade selection should return three deterministic choices for a fixed seed."):
+		return
+	var unique_upgrade_ids: Dictionary = {}
+	for upgrade in upgrade_choices_a:
+		var upgrade_id: String = str(upgrade["id"])
+		if not _check(not unique_upgrade_ids.has(upgrade_id), "Upgrade choices must not contain duplicate cards."):
+			return
+		unique_upgrade_ids[upgrade_id] = true
+	var maxed_choices: Array[Dictionary] = UpgradeSystemScript.generate_choices(1, 42, {"overcharge": 4}, 6)
+	for upgrade in maxed_choices:
+		if not _check(str(upgrade["id"]) != "overcharge", "Maxed upgrades must not be offered again."):
+			return
+
 	var cover: StaticBody3D = CoverSystemScript.new()
 	cover.call("configure", "test-cover", 180.0)
 	var cover_hit: Dictionary = cover.call("take_cover_damage", "rifle", 29.0)
@@ -397,11 +414,27 @@ func _run_tests() -> void:
 		await physics_frame
 	if not _check(str(player_node.call("get_viewmodel_weapon_id")) == "precision", "LONGSHOT swap should update the first-person weapon model."):
 		return
+	if not _check(bool(player_node.call("apply_upgrade", "overcharge")), "Overcharge upgrade should be accepted."):
+		return
+	if not _check(float(player_node.call("get_damage_multiplier")) > 1.14, "Overcharge should increase weapon damage."):
+		return
+	if not _check(bool(player_node.call("apply_upgrade", "rapid_fire")) and float(player_node.call("get_fire_rate_multiplier")) > 1.11, "Trigger-link upgrade should increase fire rate."):
+		return
+	if not _check(bool(player_node.call("apply_upgrade", "fast_reload")) and float(player_node.call("get_reload_speed_multiplier")) > 1.17, "Quick-change upgrade should improve reload speed."):
+		return
+	if not _check(bool(player_node.call("apply_upgrade", "reinforced_armor")) and float(player_node.call("get_max_health")) == 120.0, "Reinforced armour should increase maximum health."):
+		return
+	if not _check(bool(player_node.call("apply_upgrade", "extended_mag")) and int(player_node.call("get_weapon_capacity", "rifle")) == 35, "Extended magazines should increase all weapon capacities."):
+		return
+	if not _check(bool(player_node.call("apply_upgrade", "combat_stims")) and float(player_node.call("get_movement_speed_multiplier")) > 1.07, "Combat stimulants should improve movement speed."):
+		return
 	player_node.call("apply_damage", 150.0)
 	if not _check(float(player_node.get("health")) == 0.0, "Hostile attacks should be able to down the player."):
 		return
 	player_node.call("respawn", Vector3(0.0, 0.0, 8.0))
-	if not _check(float(player_node.get("health")) == 100.0, "Player respawn should restore full health."):
+	if not _check(float(player_node.get("health")) == 120.0, "Player respawn should restore upgraded maximum health."):
+		return
+	if not _check(int(player_node.call("get_weapon_capacity", "rifle")) == 35, "Magazine capacity upgrades should persist through respawn."):
 		return
 	if not _check(bool(player_node.call("is_invulnerable")), "Respawn should grant temporary spawn protection."):
 		return
@@ -417,6 +450,23 @@ func _run_tests() -> void:
 	if not _check(not cover_node.is_in_group("arena_navigation_obstacles"), "Destroyed cover must be removed from navigation blockers."):
 		return
 	if not _check(game.get_tree().get_nodes_in_group("arena_navigation_obstacles").size() == navigation_count_before - 1, "Destroying cover should rebuild the live navigation grid."):
+		return
+
+	for hostile in hostile_list:
+		hostile.call("take_damage", 1000.0, "torso", 1.0)
+	var upgrade_overlay: ColorRect = game.get_node("HUD/UpgradeOverlay")
+	if not _check(upgrade_overlay.visible, "Clearing a wave should open the upgrade selection overlay."):
+		return
+	var upgrade_container: HBoxContainer = game.get_node("HUD/UpgradeOverlay/UpgradePanel/UpgradeLayout/UpgradeChoices")
+	if not _check(upgrade_container.get_child_count() == 3, "Wave clear should present three upgrade cards."):
+		return
+	var selected_button: Button = upgrade_container.get_child(0)
+	var selected_upgrade_id: String = str(selected_button.name).trim_prefix("Upgrade_")
+	var previous_upgrade_stacks: int = int(player_node.call("get_upgrade_stacks", selected_upgrade_id))
+	game.call("_on_upgrade_selected", selected_upgrade_id)
+	if not _check(not upgrade_overlay.visible, "Selecting an upgrade should close the upgrade overlay."):
+		return
+	if not _check(int(player_node.call("get_upgrade_stacks", selected_upgrade_id)) == previous_upgrade_stacks + 1, "Selecting an upgrade should apply and stack its effect."):
 		return
 	if not _check(game.get_node_or_null("HUD") != null, "HUD layer is missing."):
 		return
