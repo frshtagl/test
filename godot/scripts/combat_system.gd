@@ -158,6 +158,7 @@ static func resolve_hitscan(origin: Vector3, direction_value: Vector3, max_dista
 				"normal": hit["normal"],
 				"material": str(obstacle.get("material", "concrete")),
 				"obstacleId": obstacle.get("id", index),
+				"obstacle": obstacle.get("node"),
 				"cover": bool(obstacle.get("cover", false))
 			}
 
