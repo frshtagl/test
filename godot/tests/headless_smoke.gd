@@ -439,7 +439,7 @@ func _run_tests() -> void:
 	if not _check(bool(player_node.call("is_invulnerable")), "Respawn should grant temporary spawn protection."):
 		return
 	player_node.call("apply_damage", 50.0)
-	if not _check(float(player_node.get("health")) == 100.0, "Spawn protection should prevent immediate repeat damage."):
+	if not _check(float(player_node.get("health")) == 120.0, "Spawn protection should prevent immediate repeat damage."):
 		return
 	var cover_node: Node = game.get_node("Arena/CoverLeft")
 	var navigation_count_before: int = game.get_tree().get_nodes_in_group("arena_navigation_obstacles").size()
