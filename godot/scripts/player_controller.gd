@@ -349,6 +349,14 @@ func get_movement_speed_multiplier() -> float:
 	return _movement_speed_multiplier
 
 
+func get_max_health() -> float:
+	return max_health
+
+
+func get_weapon_capacity(weapon_id: String) -> int:
+	return int(_weapon_system.capacities.get(weapon_id, 0))
+
+
 func get_stamina() -> int:
 	return int(round(float(_motion_state["stamina"])))
 
