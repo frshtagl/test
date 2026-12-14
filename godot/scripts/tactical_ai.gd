@@ -235,9 +235,14 @@ static func find_navigation_path(grid: Dictionary, start: Vector2, goal: Vector2
 		return []
 	var raw: Array[Vector2] = []
 	var at: int = goal_index
-	while at != start_index and at >= 0:
+	var reconstruction_steps: int = 0
+	while at != start_index and at >= 0 and reconstruction_steps <= count:
 		raw.append(_cell_point(grid, at))
 		at = parent[at]
+		reconstruction_steps += 1
+	if at != start_index:
+		push_warning("A* path reconstruction detected a broken parent chain; returning no path.")
+		return []
 	raw.reverse()
 	if raw.is_empty():
 		return []
