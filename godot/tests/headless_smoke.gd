@@ -1,0 +1,481 @@
+extends SceneTree
+
+const MainScene: PackedScene = preload("res://scenes/main.tscn")
+const WeaponSystemScript: Script = preload("res://scripts/weapon_system.gd")
+const CombatSystemScript: Script = preload("res://scripts/combat_system.gd")
+const FPSControllerScript: Script = preload("res://scripts/fps_controller.gd")
+const TacticalAIScript: Script = preload("res://scripts/tactical_ai.gd")
+const SquadTacticsScript: Script = preload("res://scripts/squad_tactics.gd")
+const CoverSystemScript: Script = preload("res://scripts/cover_system.gd")
+const ThreatAwarenessScript: Script = preload("res://scripts/threat_awareness.gd")
+const UpgradeSystemScript: Script = preload("res://scripts/upgrade_system.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_run_tests")
+	call_deferred("_watchdog")
+
+
+func _watchdog() -> void:
+	await create_timer(25.0).timeout
+	push_error("ARENA ZERO smoke test watchdog: test execution did not finish within 25 seconds.")
+	quit(2)
+
+
+func _check(condition: bool, message: String) -> bool:
+	if condition:
+		return true
+	push_error(message)
+	quit(1)
+	return false
+
+
+func _run_tests() -> void:
+	var weapons = WeaponSystemScript.new()
+	if not _check(weapons.get_active_weapon_id() == "rifle", "ARC Rifle should be the default weapon."):
+		return
+	if not _check(weapons.get_current_reserve() == 120, "Rifle reserve should use the four-magazine economy."):
+		return
+	if not _check(weapons.get_current_magazine() == 30, "ARC magazine should start full."):
+		return
+	if not _check(weapons.try_fire(), "The weapon should fire when ready."):
+		return
+	if not _check(weapons.get_current_magazine() == 29, "Firing should consume one round."):
+		return
+	if not _check(not weapons.try_fire(), "Fire cadence should prevent an immediate second shot."):
+		return
+
+	for _i in range(3):
+		weapons.tick(0.05)
+	if not _check(weapons.status == "ready", "Rifle should return to ready after its fire interval."):
+		return
+
+	if not _check(weapons.begin_reload(), "Reload should start when the magazine is not full."):
+		return
+	if not _check(not weapons.try_fire(), "Firing must be blocked during reload."):
+		return
+	for _i in range(23):
+		weapons.tick(0.05)
+	if not _check(weapons.get_current_magazine() == 29, "A reload must not complete before its full duration."):
+		return
+	weapons.tick(0.05)
+	if not _check(weapons.get_current_magazine() == 30, "Reload should restore the magazine."):
+		return
+	if not _check(weapons.get_current_reserve() == 119, "Reload should transfer only the missing round."):
+		return
+
+	if not _check(weapons.try_fire(), "The weapon should fire after reloading."):
+		return
+	if not _check(not weapons.cancel_reload(), "Cancelling a non-active reload should fail."):
+		return
+	if not _check(weapons.begin_reload(), "A second reload should start."):
+		return
+	if not _check(weapons.cancel_reload(), "Reload should be cancellable."):
+		return
+	if not _check(weapons.get_current_magazine() == 29, "Cancelling reload must preserve the partial magazine."):
+		return
+	if not _check(weapons.get_current_reserve() == 119, "Cancelling reload must not consume reserve ammunition."):
+		return
+
+	if not _check(weapons.request_weapon_swap("shotgun"), "Switch request should start."):
+		return
+	for _i in range(3):
+		weapons.tick(0.05)
+	if not _check(weapons.get_active_weapon_id() == "rifle", "Weapon swap must respect its lockout."):
+		return
+	weapons.tick(0.05)
+	if not _check(weapons.get_active_weapon_id() == "shotgun", "Weapon swap should complete after its lockout."):
+		return
+	if not _check(weapons.get_current_magazine() == 8, "BREACH-7 should use its original eight-round magazine."):
+		return
+	if not _check(weapons.get_current_reserve() == 32, "BREACH-7 should have an independent reserve."):
+		return
+
+	if not _check(weapons.set_weapon_capacity("rifle", 35, true), "Magazine capacity upgrade should apply."):
+		return
+	if not _check(weapons.magazines["rifle"] == 35, "Refill upgrade should fill the enlarged magazine."):
+		return
+	if not _check(weapons.reserves["rifle"] >= 124, "Capacity upgrade should add reserve ammunition."):
+		return
+	weapons.reset()
+	if not _check(weapons.get_active_weapon_id() == "rifle", "Reset should restore the default weapon."):
+		return
+	if not _check(weapons.magazines["rifle"] == 30, "Reset should restore base magazine capacity."):
+		return
+	if not _check(weapons.reserves["rifle"] == 120, "Reset should restore the base reserve."):
+		return
+
+	weapons.switch_next()
+	for _i in range(4):
+		weapons.tick(0.05)
+	if not _check(weapons.get_active_weapon_id() == "shotgun", "Weapon cycle should request and complete the next weapon."):
+		return
+
+
+
+	var movement_state: Dictionary = FPSControllerScript.create_state()
+	var forward_result: Dictionary = FPSControllerScript.step(movement_state, {"yaw": 0.0, "moveForward": 1.0}, 0.05)
+	if not _check(float(forward_result["dz"]) < 0.0, "Forward movement should follow camera -Z at zero yaw."):
+		return
+
+	var diagonal_state: Dictionary = FPSControllerScript.create_state()
+	FPSControllerScript.step(diagonal_state, {"yaw": 0.0, "moveForward": 1.0, "moveX": 1.0}, 0.05)
+	if not _check(Vector2(float(diagonal_state["velocityX"]), float(diagonal_state["velocityZ"])).length() <= 5.601, "Diagonal movement speed must be normalized."):
+		return
+
+	var sprint_state: Dictionary = FPSControllerScript.create_state()
+	var sprint_result: Dictionary = FPSControllerScript.step(sprint_state, {"yaw": 0.0, "moveForward": 1.0, "sprint": true}, 0.05)
+	if not _check(bool(sprint_result["sprinting"]) and float(sprint_state["stamina"]) < 100.0, "Sprinting should drain stamina."):
+		return
+	var drained_stamina: float = float(sprint_state["stamina"])
+	for _i in range(30):
+		FPSControllerScript.step(sprint_state, {"yaw": 0.0}, 0.05)
+	if not _check(float(sprint_state["stamina"]) >= drained_stamina, "Stamina should regenerate after its delay."):
+		return
+
+	var walk_state: Dictionary = FPSControllerScript.create_state()
+	var crouch_state: Dictionary = FPSControllerScript.create_state()
+	for _i in range(30):
+		FPSControllerScript.step(walk_state, {"yaw": 0.0, "moveForward": 1.0}, 0.05)
+		FPSControllerScript.step(crouch_state, {"yaw": 0.0, "moveForward": 1.0, "crouch": true}, 0.05)
+	if not _check(
+		Vector2(float(crouch_state["velocityX"]), float(crouch_state["velocityZ"])).length()
+		< Vector2(float(walk_state["velocityX"]), float(walk_state["velocityZ"])).length(),
+		"Crouch movement should be slower than walking."
+	):
+		return
+
+	var slide_state: Dictionary = FPSControllerScript.create_state()
+	for _i in range(10):
+		FPSControllerScript.step(slide_state, {"yaw": 0.0, "moveForward": 1.0, "sprint": true}, 0.05)
+	var slide_result: Dictionary = FPSControllerScript.step(
+		slide_state,
+		{"yaw": 0.0, "moveForward": 1.0, "sprint": true, "crouch": true, "slidePressed": true},
+		0.05
+	)
+	if not _check(bool(slide_result["sliding"]), "Sprint plus crouch should start a slide."):
+		return
+
+	var jump_state: Dictionary = FPSControllerScript.create_state()
+	var jump_result: Dictionary = FPSControllerScript.step(jump_state, {"yaw": 0.0, "jumpPressed": true}, 0.05)
+	if not _check(float(jump_result["height"]) > 0.0, "Jump should raise the player."):
+		return
+	for _i in range(100):
+		jump_result = FPSControllerScript.step(jump_state, {}, 0.05)
+	if not _check(float(jump_state["height"]) == 0.0 and bool(jump_state["grounded"]), "Player should land and return to the grounded state."):
+		return
+
+	var clamped_state: Dictionary = FPSControllerScript.create_state()
+	var clamped_result: Dictionary = FPSControllerScript.step(clamped_state, {"yaw": 0.0, "moveForward": 1.0}, 5.0)
+	if not _check(float(clamped_result["dz"]) > -0.3, "Large frame deltas must be clamped."):
+		return
+	FPSControllerScript.restore_movement_state(clamped_state)
+	if not _check(float(clamped_state["stamina"]) == 100.0 and float(clamped_state["height"]) == 0.0, "Movement reset should restore stamina and height."):
+		return
+
+	var base_direction := Vector3(0.0, 0.0, -1.0)
+	var pellets_a: Array[Vector3] = CombatSystemScript.generate_pellet_directions(base_direction, 7, 0.105, 0x0A2E2026)
+	var pellets_b: Array[Vector3] = CombatSystemScript.generate_pellet_directions(base_direction, 7, 0.105, 0x0A2E2026)
+	if not _check(pellets_a == pellets_b, "Shotgun pellet spread must be deterministic for a fixed seed."):
+		return
+	if not _check(pellets_a.size() == 7, "BREACH-7 must produce seven pellet rays."):
+		return
+	for pellet in pellets_a:
+		if not _check(absf(pellet.length() - 1.0) < 0.000001, "Pellet directions must be normalized."):
+			return
+		if not _check(pellet.z < 0.0, "Pellet directions must remain in the forward hemisphere."):
+			return
+
+	var sphere_hit: Dictionary = CombatSystemScript.ray_sphere(
+		Vector3(0.0, 0.0, 5.0), base_direction, Vector3.ZERO, 1.0, 20.0
+	)
+	if not _check(not sphere_hit.is_empty(), "Ray/sphere intersection should be detected."):
+		return
+	if not _check(absf(float(sphere_hit["distance"]) - 4.0) < 0.000001, "Ray/sphere distance should be correct."):
+		return
+
+	var pillar: Dictionary = {
+		"id": "pillar",
+		"x": 0.0,
+		"z": 2.0,
+		"halfX": 1.0,
+		"halfZ": 1.0,
+		"centerY": 1.5,
+		"halfY": 1.5,
+		"material": "concrete"
+	}
+	var enemy_target: Dictionary = {
+		"id": "training-target",
+		"target": null,
+		"zones": [
+			{"zone": "head", "center": Vector3(0.0, 1.55, 0.0), "radius": 0.3, "damageMultiplier": 2.0},
+			{"zone": "torso", "center": Vector3(0.0, 0.9, 0.0), "radius": 0.39, "damageMultiplier": 1.0}
+		]
+	}
+	var head_hit: Dictionary = CombatSystemScript.resolve_hitscan(
+		Vector3(0.0, 1.55, 5.0), base_direction, 50.0, [], [enemy_target]
+	)
+	if not _check(head_hit.get("kind") == "enemy" and head_hit.get("zone") == "head", "Head hit zone should be resolved."):
+		return
+	if not _check(float(head_hit.get("damageMultiplier", 0.0)) == 2.0, "Head hits should apply the two-times damage multiplier."):
+		return
+
+	var blocked_hit: Dictionary = CombatSystemScript.resolve_hitscan(
+		Vector3(0.0, 1.55, 5.0), base_direction, 50.0, [pillar], [enemy_target]
+	)
+	if not _check(blocked_hit.get("kind") == "obstacle", "Cover geometry must stop hitscan before an enemy."):
+		return
+	if not _check(blocked_hit.get("material") == "concrete", "Obstacle surface type should be preserved in hit results."):
+		return
+
+
+	var navigation_obstacles: Array[Dictionary] = [
+		{"id": "barricade", "x": 0.0, "z": 0.0, "halfX": 1.5, "halfZ": 6.0, "cover": true}
+	]
+	var navigation_grid: Dictionary = TacticalAIScript.create_navigation_grid(navigation_obstacles, -10.0, 10.0, 1.0, 0.4)
+	var navigation_path: Array[Vector2] = TacticalAIScript.find_navigation_path(
+		navigation_grid, Vector2(-8.0, 0.0), Vector2(8.0, 0.0)
+	)
+	if not _check(navigation_path.size() > 1, "A* navigation must route around an obstructing barricade."):
+		return
+	var previous_point := Vector2(-8.0, 0.0)
+	for waypoint in navigation_path:
+		if not _check(TacticalAIScript.is_walkable_position(navigation_grid, waypoint), "A* waypoint must be walkable."):
+			return
+		if not _check(TacticalAIScript.is_segment_clear_2d(previous_point, waypoint, navigation_obstacles, 0.36), "Smoothed A* path must not cross cover."):
+			return
+		previous_point = waypoint
+	if not _check(previous_point.distance_to(Vector2(8.0, 0.0)) < 1.1, "A* path must reach the requested destination."):
+		return
+	if not _check(
+		TacticalAIScript.find_navigation_path(navigation_grid, Vector2(-8.0, 0.0), Vector2(8.0, 0.0)) == navigation_path,
+		"A* path must be deterministic for the same world state."
+	):
+		return
+
+	var flank_obstacles: Array[Dictionary] = [
+		{"id": "test-barricade", "x": 0.0, "z": 0.0, "halfX": 1.5, "halfZ": 6.0, "cover": true}
+	]
+	var flank_grid: Dictionary = TacticalAIScript.create_navigation_grid(flank_obstacles, -12.0, 12.0, 1.0, 0.4)
+	var gunner_goal: Vector2 = TacticalAIScript.choose_tactical_goal(
+		"gunner", Vector2(8.0, 0.0), Vector2(-8.0, 0.0), flank_grid, flank_obstacles
+	)
+	if not _check(TacticalAIScript.has_line_of_sight_2d(gunner_goal, Vector2(-8.0, 0.0), flank_obstacles, 0.06), "Gunner should find a clear firing lane around cover."):
+		return
+	if not _check(gunner_goal.x > 0.0 and absf(gunner_goal.y) > 6.4, "Gunner should peek around the nearest barricade edge."):
+		return
+
+	var formation_grid: Dictionary = TacticalAIScript.create_navigation_grid([], -20.0, 20.0, 1.0, 0.0)
+	var left_goal: Vector2 = TacticalAIScript.choose_tactical_goal(
+		"scout", Vector2(0.0, 16.0), Vector2.ZERO, formation_grid, [], 1.0, "flank-left"
+	)
+	var right_goal: Vector2 = TacticalAIScript.choose_tactical_goal(
+		"scout", Vector2(0.0, 16.0), Vector2.ZERO, formation_grid, [], 1.0, "flank-right"
+	)
+	if not _check(left_goal.x > 0.0 and right_goal.x < 0.0, "Scout squad roles should choose opposite flank lanes."):
+		return
+
+	var brain: Dictionary = TacticalAIScript.create_tactical_brain("heavy", Vector2.ZERO, 123)
+	brain["attack_cooldown"] = 0.0
+	var brain_step: Dictionary = TacticalAIScript.step_tactical_brain(brain, 0.1, "heavy", true, true, 1.3)
+	if not _check(brain_step["state"] == "windup" and bool(brain_step["telegraph"]), "Heavy attacks must telegraph before dealing damage."):
+		return
+	brain_step = TacticalAIScript.step_tactical_brain(brain, 0.4, "heavy", true, true, 1.3)
+	if not _check(not bool(brain_step["attack"]), "Heavy windup must not finish prematurely."):
+		return
+	brain_step = TacticalAIScript.step_tactical_brain(brain, 0.5, "heavy", true, true, 1.3)
+	if not _check(bool(brain_step["attack"]) and brain_step["state"] == "recover", "Heavy attack should resolve into recovery after its telegraph."):
+		return
+
+	var left_assignment: Dictionary = SquadTacticsScript.create_squad_assignment("scout", 1, 3, 4)
+	var right_assignment: Dictionary = SquadTacticsScript.create_squad_assignment("scout", 2, 3, 4)
+	var support_assignment: Dictionary = SquadTacticsScript.create_squad_assignment("gunner", 3, 3, 4)
+	var anchor_assignment: Dictionary = SquadTacticsScript.create_squad_assignment("heavy", 4, 3, 4)
+	if not _check(left_assignment["squad_id"] == "wave-3-squad-1", "Squad assignment should retain the wave and squad identity."):
+		return
+	if not _check(left_assignment["role"] == "flank-left" and right_assignment["role"] == "flank-right", "Scouts should be assigned opposing flank roles."):
+		return
+	if not _check(support_assignment["role"] == "support-left" and anchor_assignment["role"] == "anchor", "Gunners and heavies should receive support and anchor roles."):
+		return
+
+
+	var front_threat: Dictionary = ThreatAwarenessScript.get_threat_direction(Vector2.ZERO, 0.0, Vector2(0.0, -5.0))
+	var right_threat: Dictionary = ThreatAwarenessScript.get_threat_direction(Vector2.ZERO, 0.0, Vector2(5.0, 0.0))
+	if not _check(front_threat.get("sector") == "FRONT", "Threat compass should identify a frontal threat."):
+		return
+	if not _check(right_threat.get("sector") == "RIGHT", "Threat compass should identify a right-side threat."):
+		return
+	var threat_list: Array[Dictionary] = [
+		{"position": Vector2(0.0, -18.0), "severity": 1.0, "time_to_impact": 10.0, "kind": "SCOUT"},
+		{"position": Vector2(-5.0, 0.0), "severity": 3.0, "time_to_impact": 0.2, "kind": "HEAVY"}
+	]
+	var primary_threat: Dictionary = ThreatAwarenessScript.select_primary_threat(Vector2.ZERO, 0.0, threat_list, 22.0)
+	if not _check(primary_threat.get("kind") == "HEAVY" and primary_threat.get("sector") == "LEFT", "Threat priority should favour the nearest urgent heavy attacker."):
+		return
+
+
+	var upgrade_choices_a: Array[Dictionary] = UpgradeSystemScript.generate_choices(4, 12345, {}, 3)
+	var upgrade_choices_b: Array[Dictionary] = UpgradeSystemScript.generate_choices(4, 12345, {}, 3)
+	if not _check(upgrade_choices_a.size() == 3 and upgrade_choices_a == upgrade_choices_b, "Upgrade selection should return three deterministic choices for a fixed seed."):
+		return
+	var unique_upgrade_ids: Dictionary = {}
+	for upgrade in upgrade_choices_a:
+		var upgrade_id: String = str(upgrade["id"])
+		if not _check(not unique_upgrade_ids.has(upgrade_id), "Upgrade choices must not contain duplicate cards."):
+			return
+		unique_upgrade_ids[upgrade_id] = true
+	var maxed_choices: Array[Dictionary] = UpgradeSystemScript.generate_choices(1, 42, {"overcharge": 4}, 6)
+	for upgrade in maxed_choices:
+		if not _check(str(upgrade["id"]) != "overcharge", "Maxed upgrades must not be offered again."):
+			return
+
+	var cover: StaticBody3D = CoverSystemScript.new()
+	cover.call("configure", "test-cover", 180.0)
+	var cover_hit: Dictionary = cover.call("take_cover_damage", "rifle", 29.0)
+	if not _check(absf(float(cover_hit["health"]) - 158.25) < 0.00001, "Rifle cover damage should use its reduced cover multiplier."):
+		return
+	cover_hit = cover.call("take_cover_damage", "shotgun", 13.0)
+	if not _check(absf(float(cover_hit["health"]) - 150.71) < 0.001, "Shotgun cover damage should use its pellet-cover multiplier."):
+		return
+	cover_hit = cover.call("take_cover_damage", "precision", 105.0)
+	if not _check(bool(cover_hit["destroyed"]) and float(cover_hit["health"]) == 0.0, "A precision round should destroy cover after sufficient prior damage."):
+		return
+	cover_hit = cover.call("take_cover_damage", "rifle", 100.0)
+	if not _check(not bool(cover_hit["applied"]), "Destroyed cover must not receive additional damage."):
+		return
+	cover.free()
+
+	var stage_cover: StaticBody3D = CoverSystemScript.new()
+	stage_cover.call("configure", "stage-cover", 180.0)
+	for _i in range(3):
+		cover_hit = stage_cover.call("take_cover_damage", "rifle", 29.0)
+	if not _check(cover_hit["stage"] == "damaged", "Cover should enter the damaged visual state at 65 percent health."):
+		return
+	for _i in range(4):
+		cover_hit = stage_cover.call("take_cover_damage", "rifle", 29.0)
+	if not _check(cover_hit["stage"] == "critical", "Cover should enter its critical state below 20 percent health."):
+		return
+	for _i in range(2):
+		cover_hit = stage_cover.call("take_cover_damage", "rifle", 29.0)
+	if not _check(bool(cover_hit["destroyed"]) and float(cover_hit["health"]) == 0.0, "Repeated rifle impacts should eventually destroy the barricade."):
+		return
+	stage_cover.free()
+
+	var game: Node = MainScene.instantiate()
+	root.add_child(game)
+	await process_frame
+
+	if not _check(game.get_node_or_null("Arena") != null, "Arena node is missing."):
+		return
+	if not _check(game.get_node_or_null("Player") != null, "Player node is missing."):
+		return
+	if not _check(game.get_node_or_null("Player/Camera3D") != null, "First-person camera is missing."):
+		return
+	if not _check(game.get_node_or_null("Player/Camera3D/WeaponPivot/Barrel") != null, "Detailed first-person weapon barrel is missing."):
+		return
+	if not _check(game.get_node_or_null("Player/Camera3D/WeaponPivot/MuzzleFlash") != null, "Weapon muzzle flash mesh is missing."):
+		return
+	if not _check(game.get_node_or_null("Player/Camera3D/WeaponPivot/MuzzleLight") != null, "Weapon muzzle light is missing."):
+		return
+	if not _check(game.get_node_or_null("TrainingTarget") != null, "Training target is missing."):
+		return
+	if not _check(game.get_tree().get_nodes_in_group("hostile_enemies").size() == 4, "The first combat wave should spawn two Scouts, one Gunner and one Heavy."):
+		return
+	if not _check(game.get_tree().get_nodes_in_group("arena_navigation_obstacles").size() >= 10, "The arena should register navigation-blocking geometry and cover."):
+		return
+	var hostile_list: Array = game.get_tree().get_nodes_in_group("hostile_enemies")
+	var spawned_enemy: Node = hostile_list[0]
+	if not _check(spawned_enemy.has_method("get_ai_state") and spawned_enemy.has_method("get_hit_target"), "Spawned enemies must expose AI and combat hit-zone interfaces."):
+		return
+	if not _check(spawned_enemy.has_method("get_threat_snapshot") and not spawned_enemy.call("get_threat_snapshot").is_empty(), "Enemies must publish threat data to the tactical HUD."):
+		return
+	var archetype_counts: Dictionary = {}
+	for hostile in hostile_list:
+		var label: String = str(hostile.call("get_archetype_label"))
+		archetype_counts[label] = int(archetype_counts.get(label, 0)) + 1
+	if not _check(int(archetype_counts.get("SCOUT", 0)) == 2 and int(archetype_counts.get("GUNNER", 0)) == 1 and int(archetype_counts.get("HEAVY", 0)) == 1, "Wave one should contain the designed Scout/Gunner/Heavy composition."):
+		return
+	var mobile_controls: Node = game.get_node("MobileHUD/TouchControls")
+	var mobile_buttons: Dictionary = mobile_controls.call("_get_button_rects")
+	if not _check(mobile_buttons.has("fire") and mobile_buttons.has("weapon_next") and mobile_buttons.has("sprint"), "Mobile HUD should expose fire, weapon swap and sprint actions."):
+		return
+	var player_node: Node = game.get_node("Player")
+	if not _check(str(player_node.call("get_viewmodel_weapon_id")) == "rifle", "ARC Rifle should be the initial first-person weapon model."):
+		return
+	if not _check(bool(player_node.call("request_weapon_swap", "shotgun")), "Player should accept a BREACH-7 weapon swap."):
+		return
+	for _i in range(14):
+		await physics_frame
+	if not _check(str(player_node.call("get_viewmodel_weapon_id")) == "shotgun", "BREACH-7 swap should update the first-person weapon model."):
+		return
+	if not _check(bool(player_node.call("request_weapon_swap", "precision")), "Player should accept a LONGSHOT weapon swap."):
+		return
+	for _i in range(14):
+		await physics_frame
+	if not _check(str(player_node.call("get_viewmodel_weapon_id")) == "precision", "LONGSHOT swap should update the first-person weapon model."):
+		return
+	if not _check(bool(player_node.call("apply_upgrade", "overcharge")), "Overcharge upgrade should be accepted."):
+		return
+	if not _check(float(player_node.call("get_damage_multiplier")) > 1.14, "Overcharge should increase weapon damage."):
+		return
+	if not _check(bool(player_node.call("apply_upgrade", "rapid_fire")) and float(player_node.call("get_fire_rate_multiplier")) > 1.11, "Trigger-link upgrade should increase fire rate."):
+		return
+	if not _check(bool(player_node.call("apply_upgrade", "fast_reload")) and float(player_node.call("get_reload_speed_multiplier")) > 1.17, "Quick-change upgrade should improve reload speed."):
+		return
+	if not _check(bool(player_node.call("apply_upgrade", "reinforced_armor")) and float(player_node.call("get_max_health")) == 120.0, "Reinforced armour should increase maximum health."):
+		return
+	if not _check(bool(player_node.call("apply_upgrade", "extended_mag")) and int(player_node.call("get_weapon_capacity", "rifle")) == 35, "Extended magazines should increase all weapon capacities."):
+		return
+	if not _check(bool(player_node.call("apply_upgrade", "combat_stims")) and float(player_node.call("get_movement_speed_multiplier")) > 1.07, "Combat stimulants should improve movement speed."):
+		return
+	player_node.call("apply_damage", 150.0)
+	if not _check(float(player_node.get("health")) == 0.0, "Hostile attacks should be able to down the player."):
+		return
+	player_node.call("respawn", Vector3(0.0, 0.0, 8.0))
+	if not _check(float(player_node.get("health")) == 120.0, "Player respawn should restore upgraded maximum health."):
+		return
+	if not _check(int(player_node.call("get_weapon_capacity", "rifle")) == 35, "Magazine capacity upgrades should persist through respawn."):
+		return
+	if not _check(bool(player_node.call("is_invulnerable")), "Respawn should grant temporary spawn protection."):
+		return
+	player_node.call("apply_damage", 50.0)
+	if not _check(float(player_node.get("health")) == 120.0, "Spawn protection should prevent immediate repeat damage."):
+		return
+	var cover_node: Node = game.get_node("Arena/CoverLeft")
+	var navigation_count_before: int = game.get_tree().get_nodes_in_group("arena_navigation_obstacles").size()
+	cover_node.call("take_cover_damage", "precision", 105.0)
+	cover_node.call("take_cover_damage", "precision", 105.0)
+	if not _check(bool(cover_node.get("destroyed")), "Precision impacts should destroy a live arena barricade."):
+		return
+	if not _check(not cover_node.is_in_group("arena_navigation_obstacles"), "Destroyed cover must be removed from navigation blockers."):
+		return
+	if not _check(game.get_tree().get_nodes_in_group("arena_navigation_obstacles").size() == navigation_count_before - 1, "Destroying cover should rebuild the live navigation grid."):
+		return
+
+	for hostile in hostile_list:
+		hostile.call("take_damage", 1000.0, "torso", 1.0)
+	var upgrade_overlay: ColorRect = game.get_node("HUD/UpgradeOverlay")
+	if not _check(upgrade_overlay.visible, "Clearing a wave should open the upgrade selection overlay."):
+		return
+	var upgrade_container: HBoxContainer = game.get_node("HUD/UpgradeOverlay/UpgradePanel/UpgradeLayout/UpgradeChoices")
+	if not _check(upgrade_container.get_child_count() == 3, "Wave clear should present three upgrade cards."):
+		return
+	var selected_button: Button = upgrade_container.get_child(0)
+	var selected_upgrade_id: String = str(selected_button.name).trim_prefix("Upgrade_")
+	var previous_upgrade_stacks: int = int(player_node.call("get_upgrade_stacks", selected_upgrade_id))
+	game.call("_on_upgrade_selected", selected_upgrade_id)
+	if not _check(not upgrade_overlay.visible, "Selecting an upgrade should close the upgrade overlay."):
+		return
+	if not _check(int(player_node.call("get_upgrade_stacks", selected_upgrade_id)) == previous_upgrade_stacks + 1, "Selecting an upgrade should apply and stack its effect."):
+		return
+	if not _check(game.get_node_or_null("HUD") != null, "HUD layer is missing."):
+		return
+	if not _check(game.get_node_or_null("MobileHUD") != null, "Mobile HUD layer is missing."):
+		return
+	if not _check(ResourceLoader.exists("res://assets/icons/arena_zero_icon.svg"), "Application icon asset is missing."):
+		return
+
+	game.queue_free()
+	await process_frame
+	print("ARENA ZERO Godot headless smoke tests passed.")
+	quit(0)

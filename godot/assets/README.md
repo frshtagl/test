@@ -1,0 +1,46 @@
+# ARENA ZERO asset production standards
+
+The first Godot scene is a functional graybox. No primitive mesh in the current prototype should be mistaken for final art.
+
+## Runtime formats
+
+- Rigged characters, animated weapons and modular textured props: glTF 2.0 / GLB.
+- PBR texture sets: base colour, normal, roughness, metallic and ambient occlusion where justified.
+- Simple collision: primitive or low-poly collision proxies authored separately from render geometry.
+- Audio: OGG Vorbis for streamed music/ambience; WAV for short effects where appropriate.
+- Source files: retain editable Blender project files outside the runtime export set when their size and licensing permit.
+
+## Scale and orientation
+
+- World units represent metres.
+- Godot uses +Y as up.
+- Character forward is -Z.
+- Apply transforms before export and document non-standard pivots.
+- Weapon grips, hand sockets, muzzle sockets and animation roots must use stable named attachment points.
+
+## Character requirements
+
+Each production character needs:
+- A clean, deformation-tested skeleton.
+- Consistent bone naming and rest pose.
+- Idle, locomotion, attack, hit, stagger and death animations as appropriate.
+- LOD variants with preserved silhouette and material identity.
+- A documented collision capsule and gameplay hit zones.
+- A mobile texture and triangle budget.
+
+## Environment requirements
+
+- Modular, grid-aligned construction.
+- Reused materials and meshes where possible.
+- LODs for large or repeated props.
+- Separate navigation and collision geometry.
+- Readable cover height, sightlines and combat lanes.
+- Baked/static lighting where it gives a measurable mobile benefit.
+
+## Legacy asset preservation
+
+The original VTK generator and compressed STL assets remain under the repository's existing assets/vtk and tools/vtk directories. They are not moved or overwritten. Static VTK geometry can be converted to a Godot-friendly mesh in a separate, validated migration step. STL is not the chosen format for rigged characters, UVs, textures or animation.
+
+## Licensing and provenance
+
+Do not import scraped or unlicensed models, textures, sound effects or music. Record the source, licence, author, modifications and attribution for every third-party asset. Prefer original assets or clearly licensed CC0 / commercial-use assets whose terms permit distribution in a paid Android game.

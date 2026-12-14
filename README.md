@@ -139,3 +139,8 @@ After Pages is enabled, use Run workflow whenever you want to publish a new buil
 ## License
 
 MIT (see LICENSE).
+
+
+## Native Android edition (in development)
+
+A separate Godot 4.8 first-person Android project is being developed under [godot/](godot/). The browser implementation and its existing feature branches, tests and VTK asset pipeline are preserved. The initial Godot milestone is a playable graybox vertical slice with a CI-validated Android debug APK export path; production character, weapon, environment and audio assets are scheduled as separate milestones. See [the migration plan](docs/GODOT_ANDROID_MIGRATION.md).
