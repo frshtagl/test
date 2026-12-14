@@ -3,6 +3,7 @@ extends SceneTree
 const MainScene: PackedScene = preload("res://scenes/main.tscn")
 const WeaponSystemScript: Script = preload("res://scripts/weapon_system.gd")
 const CombatSystemScript: Script = preload("res://scripts/combat_system.gd")
+const FPSControllerScript: Script = preload("res://scripts/fps_controller.gd")
 
 
 func _initialize() -> void:
@@ -98,6 +99,67 @@ func _run_tests() -> void:
 	if not _check(weapons.get_active_weapon_id() == "shotgun", "Weapon cycle should request and complete the next weapon."):
 		return
 
+
+
+	var movement_state: Dictionary = FPSControllerScript.create_state()
+	var forward_result: Dictionary = FPSControllerScript.step(movement_state, {"yaw": 0.0, "moveForward": 1.0}, 0.05)
+	if not _check(float(forward_result["dz"]) < 0.0, "Forward movement should follow camera -Z at zero yaw."):
+		return
+
+	var diagonal_state: Dictionary = FPSControllerScript.create_state()
+	FPSControllerScript.step(diagonal_state, {"yaw": 0.0, "moveForward": 1.0, "moveX": 1.0}, 0.05)
+	if not _check(Vector2(float(diagonal_state["velocityX"]), float(diagonal_state["velocityZ"])).length() <= 5.601, "Diagonal movement speed must be normalized."):
+		return
+
+	var sprint_state: Dictionary = FPSControllerScript.create_state()
+	var sprint_result: Dictionary = FPSControllerScript.step(sprint_state, {"yaw": 0.0, "moveForward": 1.0, "sprint": true}, 0.05)
+	if not _check(bool(sprint_result["sprinting"]) and float(sprint_state["stamina"]) < 100.0, "Sprinting should drain stamina."):
+		return
+	var drained_stamina: float = float(sprint_state["stamina"])
+	for _i in range(30):
+		FPSControllerScript.step(sprint_state, {"yaw": 0.0}, 0.05)
+	if not _check(float(sprint_state["stamina"]) >= drained_stamina, "Stamina should regenerate after its delay."):
+		return
+
+	var walk_state: Dictionary = FPSControllerScript.create_state()
+	var crouch_state: Dictionary = FPSControllerScript.create_state()
+	for _i in range(30):
+		FPSControllerScript.step(walk_state, {"yaw": 0.0, "moveForward": 1.0}, 0.05)
+		FPSControllerScript.step(crouch_state, {"yaw": 0.0, "moveForward": 1.0, "crouch": true}, 0.05)
+	if not _check(
+		Vector2(float(crouch_state["velocityX"]), float(crouch_state["velocityZ"])).length()
+		< Vector2(float(walk_state["velocityX"]), float(walk_state["velocityZ"])).length(),
+		"Crouch movement should be slower than walking."
+	):
+		return
+
+	var slide_state: Dictionary = FPSControllerScript.create_state()
+	for _i in range(10):
+		FPSControllerScript.step(slide_state, {"yaw": 0.0, "moveForward": 1.0, "sprint": true}, 0.05)
+	var slide_result: Dictionary = FPSControllerScript.step(
+		slide_state,
+		{"yaw": 0.0, "moveForward": 1.0, "sprint": true, "crouch": true, "slidePressed": true},
+		0.05
+	)
+	if not _check(bool(slide_result["sliding"]), "Sprint plus crouch should start a slide."):
+		return
+
+	var jump_state: Dictionary = FPSControllerScript.create_state()
+	var jump_result: Dictionary = FPSControllerScript.step(jump_state, {"yaw": 0.0, "jumpPressed": true}, 0.05)
+	if not _check(float(jump_result["height"]) > 0.0, "Jump should raise the player."):
+		return
+	for _i in range(100):
+		jump_result = FPSControllerScript.step(jump_state, {}, 0.05)
+	if not _check(float(jump_state["height"]) == 0.0 and bool(jump_state["grounded"]), "Player should land and return to the grounded state."):
+		return
+
+	var clamped_state: Dictionary = FPSControllerScript.create_state()
+	var clamped_result: Dictionary = FPSControllerScript.step(clamped_state, {"yaw": 0.0, "moveForward": 1.0}, 5.0)
+	if not _check(float(clamped_result["dz"]) > -0.3, "Large frame deltas must be clamped."):
+		return
+	FPSControllerScript.reset_state(clamped_state)
+	if not _check(float(clamped_state["stamina"]) == 100.0 and float(clamped_state["height"]) == 0.0, "Movement reset should restore stamina and height."):
+		return
 
 	var base_direction := Vector3(0.0, 0.0, -1.0)
 	var pellets_a: Array[Vector3] = CombatSystemScript.generate_pellet_directions(base_direction, 7, 0.105, 0x0A2E2026)

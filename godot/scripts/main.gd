@@ -37,8 +37,12 @@ func _process(_delta: float) -> void:
 	var player_health: int = int(_player.get("health"))
 	var target_health: int = int(_target.get("health"))
 	var weapon_status: String = str(_player.call("get_weapon_status"))
-	_status_label.text = "ARENA ZERO  //  ANDROID VERTICAL SLICE\nHP %03d     %s\nTARGET %03d\nWASD MOVE  •  MOUSE LOOK  •  LMB FIRE  •  R RELOAD" % [
+	var stamina: int = int(_player.call("get_stamina"))
+	var movement_status: String = "SLIDE" if bool(_player.call("is_sliding")) else "FIELD READY"
+	_status_label.text = "ARENA ZERO  //  ANDROID VERTICAL SLICE\nHP %03d  |  STA %03d  |  %s\n%s\nTARGET %03d\nWASD MOVE  •  MOUSE LOOK  •  LMB FIRE  •  R RELOAD" % [
 		player_health,
+		stamina,
+		movement_status,
 		weapon_status,
 		target_health
 	]

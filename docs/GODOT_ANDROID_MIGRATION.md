@@ -66,7 +66,7 @@ The manual Android debug workflow exports and validates an arm64 APK. The latest
 
 ## Gameplay port order
 
-1. First-person controller, touch controls, camera, pause and settings.
+1. First-person controller with acceleration/friction, stamina, sprint, crouch blending, slide, jump and touch controls (ported and regression-tested).
 2. Complete deterministic weapon state machine and ammunition economy (ported and regression-tested).
 3. Hitscan, deterministic pellet spread, hit zones and cover occlusion.
 4. Scout, Gunner and Heavy enemy state machines and attack telegraphs.

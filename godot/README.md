@@ -27,7 +27,7 @@ Desktop:
 - R — reload.
 - 1 / 2 / 3 — switch weapon.
 - Shift — sprint.
-- C — crouch.
+- C — crouch; press while sprinting to slide.
 - Space — jump.
 - Escape — release/capture mouse.
 

@@ -3,6 +3,7 @@ class_name ArenaZeroPlayerController
 
 const WeaponSystemScript = preload("res://scripts/weapon_system.gd")
 const CombatSystemScript = preload("res://scripts/combat_system.gd")
+const FPSControllerScript = preload("res://scripts/fps_controller.gd")
 
 @export var walk_speed: float = 5.6
 @export var sprint_speed: float = 8.6
@@ -11,6 +12,7 @@ const CombatSystemScript = preload("res://scripts/combat_system.gd")
 @export var jump_velocity: float = 8.25
 @export var mouse_sensitivity: float = 0.0025
 @export var touch_sensitivity: float = 0.004
+@export var movement_speed_multiplier: float = 1.0
 
 @onready var camera: Camera3D = $Camera3D
 
@@ -18,6 +20,8 @@ var health: float = 100.0
 var _weapon_system = WeaponSystemScript.new()
 var _shot_sequence: int = 0
 var _damage_multiplier: float = 1.0
+var _motion_state: Dictionary = FPSControllerScript.create_state()
+var _mobile_slide_requested: bool = false
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var _mobile_move_vector: Vector2 = Vector2.ZERO
 var _mobile_fire_held: bool = false
@@ -71,32 +75,44 @@ func _physics_process(delta: float) -> void:
 	if _mobile_move_vector.length() > 0.05:
 		movement_input = _mobile_move_vector
 
-	var direction: Vector3 = (transform.basis * Vector3(movement_input.x, 0.0, movement_input.y)).normalized()
 	var sprinting: bool = Input.is_action_pressed("sprint") or _mobile_sprint_held
 	var crouching: bool = Input.is_action_pressed("crouch") or _mobile_crouch_held
-	var target_speed: float = walk_speed
-
-	if sprinting and not crouching:
-		target_speed = sprint_speed
-	elif crouching:
-		target_speed = crouch_speed
-
-	var horizontal_velocity: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
-	var target_velocity: Vector3 = direction * target_speed
-	horizontal_velocity = horizontal_velocity.move_toward(target_velocity, ground_acceleration * delta)
-	velocity.x = horizontal_velocity.x
-	velocity.z = horizontal_velocity.z
-
-	if not is_on_floor():
-		velocity.y -= _gravity * delta
-	elif Input.is_action_just_pressed("jump") or _mobile_jump_requested:
-		velocity.y = jump_velocity
+	var slide_pressed: bool = (Input.is_action_just_pressed("crouch") and sprinting) or _mobile_slide_requested
+	var jump_pressed: bool = Input.is_action_just_pressed("jump") or _mobile_jump_requested
+	var movement_input_data: Dictionary = {
+		"yaw": rotation.y,
+		"moveX": movement_input.x,
+		"moveForward": -movement_input.y,
+		"sprint": sprinting,
+		"crouch": crouching,
+		"slidePressed": slide_pressed,
+		"jumpPressed": jump_pressed
+	}
+	var movement_result: Dictionary = FPSControllerScript.step(
+		_motion_state,
+		movement_input_data,
+		delta,
+		movement_speed_multiplier
+	)
 
 	_mobile_jump_requested = false
+	_mobile_slide_requested = false
+	velocity.x = float(_motion_state["velocityX"])
+	velocity.y = float(_motion_state["verticalVelocity"])
+	velocity.z = float(_motion_state["velocityZ"])
 	move_and_slide()
 
-	var desired_camera_height: float = 1.16 if crouching else 1.62
-	camera.position.y = move_toward(camera.position.y, desired_camera_height, delta * 6.0)
+	_motion_state["velocityX"] = velocity.x
+	_motion_state["velocityZ"] = velocity.z
+	if is_on_floor() and velocity.y <= 0.0:
+		_motion_state["grounded"] = true
+		_motion_state["height"] = 0.0
+		_motion_state["verticalVelocity"] = 0.0
+	else:
+		_motion_state["grounded"] = false
+
+	var desired_camera_height: float = lerpf(1.62, 1.16, float(movement_result["crouchBlend"]))
+	camera.position.y = move_toward(camera.position.y, desired_camera_height, delta * 10.0)
 
 	if Input.is_action_pressed("fire") or _mobile_fire_held:
 		if _weapon_system.try_fire():
@@ -164,6 +180,19 @@ func _collect_enemy_targets() -> Array[Dictionary]:
 	return result
 
 
+func get_stamina() -> int:
+	return int(round(float(_motion_state["stamina"])))
+
+
+func is_sliding() -> bool:
+	return float(_motion_state["slideRemaining"]) > 0.0
+
+
+func reset_movement() -> void:
+	_motion_state = FPSControllerScript.create_state()
+	velocity = Vector3.ZERO
+
+
 func get_weapon_status() -> String:
 	var profile: Dictionary = _weapon_system.get_active_profile()
 	return "%s  %02d/%03d" % [
@@ -197,6 +226,7 @@ func _on_mobile_action_pressed(action: String) -> void:
 			_mobile_sprint_held = true
 		"crouch":
 			_mobile_crouch_held = true
+			_mobile_slide_requested = _mobile_sprint_held
 		"reload":
 			_mobile_reload_requested = true
 		"weapon_next":
