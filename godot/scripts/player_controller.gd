@@ -4,6 +4,7 @@ class_name ArenaZeroPlayerController
 const WeaponSystemScript = preload("res://scripts/weapon_system.gd")
 const CombatSystemScript = preload("res://scripts/combat_system.gd")
 const FPSControllerScript = preload("res://scripts/fps_controller.gd")
+const UpgradeSystemScript = preload("res://scripts/upgrade_system.gd")
 
 @export var walk_speed: float = 5.6
 @export var sprint_speed: float = 8.6
@@ -24,9 +25,15 @@ const FPSControllerScript = preload("res://scripts/fps_controller.gd")
 @onready var weapon_energy_cell: MeshInstance3D = $Camera3D/WeaponPivot/EnergyCell
 
 var health: float = 100.0
+var max_health: float = 100.0
 var _weapon_system = WeaponSystemScript.new()
 var _shot_sequence: int = 0
 var _damage_multiplier: float = 1.0
+var _fire_rate_multiplier: float = 1.0
+var _reload_speed_multiplier: float = 1.0
+var _magazine_multiplier: float = 1.0
+var _movement_speed_multiplier: float = 1.0
+var _owned_upgrades: Dictionary = {}
 var _motion_state: Dictionary = FPSControllerScript.create_state()
 var _mobile_slide_requested: bool = false
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
@@ -78,7 +85,7 @@ func _physics_process(delta: float) -> void:
 	_update_weapon_viewmodel()
 
 	if Input.is_action_just_pressed("reload") or _mobile_reload_requested:
-		_weapon_system.begin_reload()
+		_weapon_system.begin_reload(-1, _reload_speed_multiplier)
 		_mobile_reload_requested = false
 
 	if Input.is_action_just_pressed("weapon_1"):
@@ -109,7 +116,7 @@ func _physics_process(delta: float) -> void:
 		_motion_state,
 		movement_input_data,
 		delta,
-		movement_speed_multiplier
+		movement_speed_multiplier * _movement_speed_multiplier
 	)
 
 	_mobile_jump_requested = false
@@ -145,7 +152,7 @@ func _physics_process(delta: float) -> void:
 	muzzle_light.visible = _muzzle_flash_timer > 0.0
 
 	if Input.is_action_pressed("fire") or _mobile_fire_held:
-		if _weapon_system.try_fire():
+		if _weapon_system.try_fire(_fire_rate_multiplier):
 			_fire_hitscan()
 
 
@@ -289,6 +296,59 @@ func request_weapon_swap(weapon_id: String) -> bool:
 	return _weapon_system.request_weapon_swap(weapon_id)
 
 
+func apply_upgrade(upgrade_id: String) -> bool:
+	var upgrade: Dictionary = UpgradeSystemScript.get_upgrade(upgrade_id)
+	if upgrade.is_empty():
+		return false
+	var current_stacks: int = int(_owned_upgrades.get(upgrade_id, 0))
+	if current_stacks >= int(upgrade["max_stacks"]):
+		return false
+	_owned_upgrades[upgrade_id] = current_stacks + 1
+	match upgrade_id:
+		"overcharge":
+			_damage_multiplier *= 1.15
+		"rapid_fire":
+			_fire_rate_multiplier *= 1.12
+		"fast_reload":
+			_reload_speed_multiplier *= 1.18
+		"reinforced_armor":
+			max_health += 20.0
+			health = minf(max_health, health + 20.0)
+		"extended_mag":
+			_magazine_multiplier += 0.15
+			for weapon_id in _weapon_system.ids:
+				var base_capacity: int = int(_weapon_system.definitions[weapon_id]["magazine_size"])
+				var upgraded_capacity: int = maxi(base_capacity, roundi(float(base_capacity) * _magazine_multiplier))
+				_weapon_system.set_weapon_capacity(weapon_id, upgraded_capacity, true)
+		"combat_stims":
+			_movement_speed_multiplier *= 1.08
+	return true
+
+
+func get_owned_upgrades() -> Dictionary:
+	return _owned_upgrades.duplicate(true)
+
+
+func get_upgrade_stacks(upgrade_id: String) -> int:
+	return int(_owned_upgrades.get(upgrade_id, 0))
+
+
+func get_damage_multiplier() -> float:
+	return _damage_multiplier
+
+
+func get_fire_rate_multiplier() -> float:
+	return _fire_rate_multiplier
+
+
+func get_reload_speed_multiplier() -> float:
+	return _reload_speed_multiplier
+
+
+func get_movement_speed_multiplier() -> float:
+	return _movement_speed_multiplier
+
+
 func get_stamina() -> int:
 	return int(round(float(_motion_state["stamina"])))
 
@@ -318,7 +378,7 @@ func apply_damage(amount: float) -> void:
 
 
 func respawn(spawn_position: Vector3) -> void:
-	health = 100.0
+	health = max_health
 	global_position = spawn_position
 	rotation = Vector3.ZERO
 	camera.rotation = Vector3.ZERO
