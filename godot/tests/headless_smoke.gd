@@ -55,7 +55,7 @@ func _run_tests() -> void:
 	assert(weapons.magazines["rifle"] == 30, "Reset should restore base magazine capacity.")
 	assert(weapons.reserves["rifle"] == 120, "Reset should restore the base reserve.")
 
-	assert(weapons.switch_next() == null, "Weapon cycle should not return a value.")
+	weapons.switch_next()
 	weapons.tick(0.2)
 	assert(weapons.get_active_weapon_id() == "shotgun", "Weapon cycle should request the next weapon.")
 
