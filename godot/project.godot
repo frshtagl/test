@@ -4,6 +4,7 @@ config_version=5
 
 [application]
 config/name="ARENA ZERO: Android Edition"
+config/icon="res://assets/icons/arena_zero_icon.svg"
 config/description="First-person sci-fi PvE shooter. Native Godot Android production branch."
 config/version="0.1.0"
 run/main_scene="res://scenes/main.tscn"

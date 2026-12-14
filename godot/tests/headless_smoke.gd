@@ -36,6 +36,7 @@ func _run_tests() -> void:
 	assert(game.get_node_or_null("TrainingTarget") != null, "Training target is missing.")
 	assert(game.get_node_or_null("HUD") != null, "HUD layer is missing.")
 	assert(game.get_node_or_null("MobileHUD") != null, "Mobile HUD layer is missing.")
+	assert(ResourceLoader.exists("res://assets/icons/arena_zero_icon.svg"), "Application icon asset is missing.")
 
 	game.queue_free()
 	await process_frame

@@ -39,7 +39,7 @@ The first native milestone creates:
 - ARC Rifle, BREACH-7 and LONGSHOT data profiles with independent ammunition.
 - A minimal HUD and a headless smoke test.
 
-The scene is a graybox, not a final visual asset release. The temporary box weapon and primitive arena geometry are placeholders to validate scale, input, physics, camera, ray queries and CI. Production characters, weapons, animations, materials and sound are separate asset milestones.
+The scene is a graybox, not a final visual asset release. The temporary box weapon and primitive arena geometry are placeholders to validate scale, input, physics, camera, ray queries and CI. An original provisional SVG launcher icon and adaptive Android icon set are included. Production characters, weapons, animations, materials and sound are separate asset milestones.
 
 ## Engine and rendering
 
@@ -62,7 +62,7 @@ The scene is a graybox, not a final visual asset release. The temporary box weap
 - A temporary debug keystore is generated inside CI; it is not stored in the repository.
 - The package identifier is currently com.frshtagl.arenazero and must be checked for availability before any public Play Store release.
 
-The manual Android debug workflow exports and validates an APK. A Google Play AAB is a later release gate: Godot 4.8 requires a Gradle build for AAB export. Release signing must use a private keystore and passwords stored only in GitHub Actions secrets. Never commit release signing material.
+The manual Android debug workflow exports and validates an arm64 APK. The latest successful build reports application ID com.frshtagl.arenazero, target SDK 36 and minimum SDK 24; the APK signature and archive integrity were checked. A Google Play AAB is a later release gate: Godot 4.8 requires a Gradle build for AAB export. Release signing must use a private keystore and passwords stored only in GitHub Actions secrets. Never commit release signing material.
 
 ## Gameplay port order
 

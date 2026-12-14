@@ -36,6 +36,10 @@ Android:
 - Right-side drag — look.
 - Fire, jump, reload, sprint and crouch touch zones.
 
+## Application identity
+
+Original SVG assets provide the main launcher icon, Android adaptive foreground/background and monochrome themed icon. They are provisional v0.1 project artwork, not third-party downloads.
+
 ## Android debug APK
 
 The repository includes an Android Debug APK export preset targeting arm64 and Android API 36. The GitHub Actions workflow builds an installable debug APK using Godot's matching export templates, OpenJDK 17 and the Android 36 SDK toolchain.
