@@ -36,7 +36,7 @@ The first native milestone creates:
 - An initial touchscreen joystick, look drag and action buttons.
 - An industrial graybox arena with physical collision.
 - A damageable training target.
-- ARC Rifle, BREACH-7 and LONGSHOT data profiles with independent ammunition.
+- The original ARC Rifle, BREACH-7 and LONGSHOT weapon definitions, independent magazines/reserves, fire cadence, reload interruption, swap lockout and capacity upgrades.
 - A minimal HUD and a headless smoke test.
 
 The scene is a graybox, not a final visual asset release. The temporary box weapon and primitive arena geometry are placeholders to validate scale, input, physics, camera, ray queries and CI. An original provisional SVG launcher icon and adaptive Android icon set are included. Production characters, weapons, animations, materials and sound are separate asset milestones.
@@ -67,8 +67,8 @@ The manual Android debug workflow exports and validates an arm64 APK. The latest
 ## Gameplay port order
 
 1. First-person controller, touch controls, camera, pause and settings.
-2. Weapon state machine and ammunition economy.
-3. Hitscan, pellet spread, hit zones and cover occlusion.
+2. Complete deterministic weapon state machine and ammunition economy (ported and regression-tested).
+3. Hitscan, deterministic pellet spread, hit zones and cover occlusion.
 4. Scout, Gunner and Heavy enemy state machines and attack telegraphs.
 5. A* navigation, cover selection and destructible cover.
 6. Squad coordination, shared contact and threat HUD.

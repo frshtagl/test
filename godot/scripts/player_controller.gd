@@ -58,11 +58,11 @@ func _physics_process(delta: float) -> void:
 		_mobile_reload_requested = false
 
 	if Input.is_action_just_pressed("weapon_1"):
-		_weapon_system.switch_weapon("arc")
+		_weapon_system.request_weapon_swap("rifle")
 	elif Input.is_action_just_pressed("weapon_2"):
-		_weapon_system.switch_weapon("breach")
+		_weapon_system.request_weapon_swap("shotgun")
 	elif Input.is_action_just_pressed("weapon_3"):
-		_weapon_system.switch_weapon("longshot")
+		_weapon_system.request_weapon_swap("precision")
 
 	var movement_input: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if _mobile_move_vector.length() > 0.05:
