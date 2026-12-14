@@ -18,6 +18,10 @@ const FPSControllerScript = preload("res://scripts/fps_controller.gd")
 @onready var weapon_pivot: Node3D = $Camera3D/WeaponPivot
 @onready var muzzle_flash: MeshInstance3D = $Camera3D/WeaponPivot/MuzzleFlash
 @onready var muzzle_light: OmniLight3D = $Camera3D/WeaponPivot/MuzzleLight
+@onready var weapon_receiver: MeshInstance3D = $Camera3D/WeaponPivot/Receiver
+@onready var weapon_barrel: MeshInstance3D = $Camera3D/WeaponPivot/Barrel
+@onready var weapon_scope: MeshInstance3D = $Camera3D/WeaponPivot/Scope
+@onready var weapon_energy_cell: MeshInstance3D = $Camera3D/WeaponPivot/EnergyCell
 
 var health: float = 100.0
 var _weapon_system = WeaponSystemScript.new()
@@ -35,11 +39,14 @@ var _mobile_reload_requested: bool = false
 var _weapon_recoil: float = 0.0
 var _muzzle_flash_timer: float = 0.0
 var _invulnerability_remaining: float = 0.0
+var _last_viewmodel_weapon_id: String = ""
+var _viewmodel_base_position: Vector3 = Vector3(0.34, -0.27, -0.55)
 
 
 func _ready() -> void:
 	add_to_group("player")
 	camera.current = true
+	_update_weapon_viewmodel()
 
 	if DisplayServer.get_name() != "headless" and not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -68,6 +75,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_invulnerability_remaining = maxf(0.0, _invulnerability_remaining - delta)
 	_weapon_system.tick(delta)
+	_update_weapon_viewmodel()
 
 	if Input.is_action_just_pressed("reload") or _mobile_reload_requested:
 		_weapon_system.begin_reload()
@@ -130,8 +138,7 @@ func _physics_process(delta: float) -> void:
 	)
 	camera.position.x = sin(bob_phase * 0.85) * 0.012 * movement_bob
 	_weapon_recoil = move_toward(_weapon_recoil, 0.0, delta * 0.95)
-	weapon_pivot.position.x = 0.34 + sin(bob_phase * 0.85) * 0.008 * movement_bob
-	weapon_pivot.position.z = -0.55 + _weapon_recoil
+	weapon_pivot.position = _viewmodel_base_position + Vector3(sin(bob_phase * 0.85) * 0.008 * movement_bob, 0.0, _weapon_recoil)
 	weapon_pivot.rotation.x = _weapon_recoil * 0.48
 	_muzzle_flash_timer = maxf(0.0, _muzzle_flash_timer - delta)
 	muzzle_flash.visible = _muzzle_flash_timer > 0.0
@@ -218,6 +225,58 @@ func _collect_enemy_targets() -> Array[Dictionary]:
 		if enemy.has_method("get_hit_target"):
 			result.append(enemy.call("get_hit_target"))
 	return result
+
+
+func _update_weapon_viewmodel() -> void:
+	var weapon_id: String = _weapon_system.get_active_weapon_id()
+	if weapon_id == _last_viewmodel_weapon_id:
+		return
+	_last_viewmodel_weapon_id = weapon_id
+	var receiver_mesh: BoxMesh = weapon_receiver.mesh as BoxMesh
+	var barrel_mesh: CylinderMesh = weapon_barrel.mesh as CylinderMesh
+	var energy_material: StandardMaterial3D = weapon_energy_cell.material_override as StandardMaterial3D
+	match weapon_id:
+		"shotgun":
+			receiver_mesh.size = Vector3(0.31, 0.19, 0.5)
+			barrel_mesh.top_radius = 0.072
+			barrel_mesh.bottom_radius = 0.078
+			barrel_mesh.height = 0.58
+			weapon_scope.visible = false
+			weapon_energy_cell.position = Vector3(0.16, 0.02, -0.14)
+			_viewmodel_base_position = Vector3(0.39, -0.31, -0.52)
+			if energy_material != null:
+				energy_material.emission = Color(1.0, 0.38, 0.12)
+				energy_material.albedo_color = Color(0.72, 0.24, 0.08)
+		"precision":
+			receiver_mesh.size = Vector3(0.2, 0.16, 0.76)
+			barrel_mesh.top_radius = 0.027
+			barrel_mesh.bottom_radius = 0.034
+			barrel_mesh.height = 1.02
+			weapon_scope.visible = true
+			weapon_scope.scale = Vector3(1.18, 1.22, 1.28)
+			weapon_energy_cell.position = Vector3(0.12, 0.015, -0.3)
+			_viewmodel_base_position = Vector3(0.35, -0.25, -0.63)
+			if energy_material != null:
+				energy_material.emission = Color(0.58, 0.34, 1.0)
+				energy_material.albedo_color = Color(0.42, 0.25, 0.82)
+		_:
+			receiver_mesh.size = Vector3(0.23, 0.16, 0.62)
+			barrel_mesh.top_radius = 0.038
+			barrel_mesh.bottom_radius = 0.045
+			barrel_mesh.height = 0.72
+			weapon_scope.visible = true
+			weapon_scope.scale = Vector3.ONE
+			weapon_energy_cell.position = Vector3(0.122, 0.015, -0.18)
+			_viewmodel_base_position = Vector3(0.34, -0.27, -0.55)
+			if energy_material != null:
+				energy_material.emission = Color(0.0, 0.55, 0.78)
+				energy_material.albedo_color = Color(0.08, 0.58, 0.68)
+	weapon_pivot.position = _viewmodel_base_position
+	weapon_pivot.rotation = Vector3.ZERO
+
+
+func get_viewmodel_weapon_id() -> String:
+	return _last_viewmodel_weapon_id
 
 
 func get_stamina() -> int:
