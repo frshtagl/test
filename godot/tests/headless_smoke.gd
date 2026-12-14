@@ -354,6 +354,12 @@ func _run_tests() -> void:
 		return
 	if not _check(game.get_node_or_null("Player/Camera3D") != null, "First-person camera is missing."):
 		return
+	if not _check(game.get_node_or_null("Player/Camera3D/WeaponPivot/Barrel") != null, "Detailed first-person weapon barrel is missing."):
+		return
+	if not _check(game.get_node_or_null("Player/Camera3D/WeaponPivot/MuzzleFlash") != null, "Weapon muzzle flash mesh is missing."):
+		return
+	if not _check(game.get_node_or_null("Player/Camera3D/WeaponPivot/MuzzleLight") != null, "Weapon muzzle light is missing."):
+		return
 	if not _check(game.get_node_or_null("TrainingTarget") != null, "Training target is missing."):
 		return
 	if not _check(game.get_tree().get_nodes_in_group("hostile_enemies").size() == 4, "The first combat wave should spawn two Scouts, one Gunner and one Heavy."):
