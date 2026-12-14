@@ -18,6 +18,7 @@ var _alive_enemies: Array[Node] = []
 var _wave_number: int = 1
 var _eliminations: int = 0
 var _intermission_remaining: float = -1.0
+var _respawn_remaining: float = -1.0
 
 
 func _ready() -> void:
@@ -53,10 +54,19 @@ func _process(delta: float) -> void:
 			_wave_number += 1
 			_spawn_wave()
 
+	if float(_player.get("health")) <= 0.0 and _respawn_remaining < 0.0:
+		_respawn_remaining = 3.0
+		_player.set_physics_process(false)
+	if _respawn_remaining >= 0.0:
+		_respawn_remaining = maxf(0.0, _respawn_remaining - delta)
+		if _respawn_remaining <= 0.0:
+			_player.call("respawn", Vector3(0.0, 0.0, 8.0))
+			_respawn_remaining = -1.0
+
 	var player_health: int = int(_player.get("health"))
 	var stamina: int = int(_player.call("get_stamina"))
 	var weapon_status: String = str(_player.call("get_weapon_status"))
-	var movement_status: String = "SLIDE" if bool(_player.call("is_sliding")) else "COMBAT READY"
+	var movement_status: String = "DOWNED // RESPAWN %02d" % ceili(_respawn_remaining) if _respawn_remaining >= 0.0 else "SLIDE" if bool(_player.call("is_sliding")) else "COMBAT READY"
 	var target_health: int = int(_target.get("health")) if _target != null and is_instance_valid(_target) else 0
 	var threats: Array[Dictionary] = []
 	for enemy in get_tree().get_nodes_in_group("hostile_enemies"):

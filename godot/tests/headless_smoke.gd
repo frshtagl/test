@@ -382,6 +382,18 @@ func _run_tests() -> void:
 	var mobile_buttons: Dictionary = mobile_controls.call("_get_button_rects")
 	if not _check(mobile_buttons.has("fire") and mobile_buttons.has("weapon_next") and mobile_buttons.has("sprint"), "Mobile HUD should expose fire, weapon swap and sprint actions."):
 		return
+	var player_node: Node = game.get_node("Player")
+	player_node.call("apply_damage", 150.0)
+	if not _check(float(player_node.get("health")) == 0.0, "Hostile attacks should be able to down the player."):
+		return
+	player_node.call("respawn", Vector3(0.0, 0.0, 8.0))
+	if not _check(float(player_node.get("health")) == 100.0, "Player respawn should restore full health."):
+		return
+	if not _check(bool(player_node.call("is_invulnerable")), "Respawn should grant temporary spawn protection."):
+		return
+	player_node.call("apply_damage", 50.0)
+	if not _check(float(player_node.get("health")) == 100.0, "Spawn protection should prevent immediate repeat damage."):
+		return
 	var cover_node: Node = game.get_node("Arena/CoverLeft")
 	var navigation_count_before: int = game.get_tree().get_nodes_in_group("arena_navigation_obstacles").size()
 	cover_node.call("take_cover_damage", "precision", 105.0)

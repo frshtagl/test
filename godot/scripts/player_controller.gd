@@ -34,6 +34,7 @@ var _mobile_jump_requested: bool = false
 var _mobile_reload_requested: bool = false
 var _weapon_recoil: float = 0.0
 var _muzzle_flash_timer: float = 0.0
+var _invulnerability_remaining: float = 0.0
 
 
 func _ready() -> void:
@@ -63,6 +64,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if health <= 0.0:
+		return
+	_invulnerability_remaining = maxf(0.0, _invulnerability_remaining - delta)
 	_weapon_system.tick(delta)
 
 	if Input.is_action_just_pressed("reload") or _mobile_reload_requested:
@@ -239,7 +243,26 @@ func get_weapon_status() -> String:
 
 
 func apply_damage(amount: float) -> void:
+	if health <= 0.0 or _invulnerability_remaining > 0.0:
+		return
 	health = maxf(0.0, health - maxf(0.0, amount))
+
+
+func respawn(spawn_position: Vector3) -> void:
+	health = 100.0
+	global_position = spawn_position
+	rotation = Vector3.ZERO
+	camera.rotation = Vector3.ZERO
+	velocity = Vector3.ZERO
+	_motion_state = FPSControllerScript.create_state()
+	_weapon_system.reset()
+	_weapon_recoil = 0.0
+	_invulnerability_remaining = 2.5
+	set_physics_process(true)
+
+
+func is_invulnerable() -> bool:
+	return _invulnerability_remaining > 0.0
 
 
 func _on_mobile_move_changed(value: Vector2) -> void:
