@@ -228,7 +228,6 @@ func _run_tests() -> void:
 		return
 
 
-	print("AI TEST: navigation started.")
 	var navigation_obstacles: Array[Dictionary] = [
 		{"id": "barricade", "x": 0.0, "z": 0.0, "halfX": 1.5, "halfZ": 6.0, "cover": true}
 	]
@@ -253,7 +252,6 @@ func _run_tests() -> void:
 	):
 		return
 
-	print("AI TEST: A-star path passed.")
 	var flank_obstacles: Array[Dictionary] = [
 		{"id": "test-barricade", "x": 0.0, "z": 0.0, "halfX": 1.5, "halfZ": 6.0, "cover": true}
 	]
@@ -266,7 +264,6 @@ func _run_tests() -> void:
 	if not _check(gunner_goal.x > 0.0 and absf(gunner_goal.y) > 6.4, "Gunner should peek around the nearest barricade edge."):
 		return
 
-	print("AI TEST: gunner cover-peek passed.")
 	var formation_grid: Dictionary = TacticalAIScript.create_navigation_grid([], -20.0, 20.0, 1.0, 0.0)
 	var left_goal: Vector2 = TacticalAIScript.choose_tactical_goal(
 		"scout", Vector2(0.0, 16.0), Vector2.ZERO, formation_grid, [], 1.0, "flank-left"
@@ -277,7 +274,6 @@ func _run_tests() -> void:
 	if not _check(left_goal.x > 0.0 and right_goal.x < 0.0, "Scout squad roles should choose opposite flank lanes."):
 		return
 
-	print("AI TEST: squad flank goals passed.")
 	var brain: Dictionary = TacticalAIScript.create_tactical_brain("heavy", Vector2.ZERO, 123)
 	brain["attack_cooldown"] = 0.0
 	var brain_step: Dictionary = TacticalAIScript.step_tactical_brain(brain, 0.1, "heavy", true, true, 1.3)
@@ -290,7 +286,6 @@ func _run_tests() -> void:
 	if not _check(bool(brain_step["attack"]) and brain_step["state"] == "recover", "Heavy attack should resolve into recovery after its telegraph."):
 		return
 
-	print("AI TEST: telegraphed heavy attack passed.")
 	var left_assignment: Dictionary = SquadTacticsScript.create_squad_assignment("scout", 1, 3, 4)
 	var right_assignment: Dictionary = SquadTacticsScript.create_squad_assignment("scout", 2, 3, 4)
 	var support_assignment: Dictionary = SquadTacticsScript.create_squad_assignment("gunner", 3, 3, 4)
@@ -302,7 +297,6 @@ func _run_tests() -> void:
 	if not _check(support_assignment["role"] == "support-left" and anchor_assignment["role"] == "anchor", "Gunners and heavies should receive support and anchor roles."):
 		return
 
-	print("AI TEST: squad roles passed.")
 
 	var front_threat: Dictionary = ThreatAwarenessScript.get_threat_direction(Vector2.ZERO, 0.0, Vector2(0.0, -5.0))
 	var right_threat: Dictionary = ThreatAwarenessScript.get_threat_direction(Vector2.ZERO, 0.0, Vector2(5.0, 0.0))
@@ -318,7 +312,6 @@ func _run_tests() -> void:
 	if not _check(primary_threat.get("kind") == "HEAVY" and primary_threat.get("sector") == "LEFT", "Threat priority should favour the nearest urgent heavy attacker."):
 		return
 
-	print("AI TEST: threat compass passed.")
 	var cover: StaticBody3D = CoverSystemScript.new()
 	cover.call("configure", "test-cover", 180.0)
 	var cover_hit: Dictionary = cover.call("take_cover_damage", "rifle", 29.0)
@@ -351,12 +344,9 @@ func _run_tests() -> void:
 		return
 	stage_cover.free()
 
-	print("AI TEST: cover durability passed.")
 	var game: Node = MainScene.instantiate()
 	root.add_child(game)
-	print("SCENE TEST: main scene added; waiting for frame.")
 	await process_frame
-	print("SCENE TEST: first frame completed.")
 
 	if not _check(game.get_node_or_null("Arena") != null, "Arena node is missing."):
 		return

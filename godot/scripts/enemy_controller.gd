@@ -318,8 +318,7 @@ func _update_health_tint() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _damage_flash_timer > 0.0:
-		_update_health_tint()
+	_update_health_tint()
 
 
 func set_navigation_grid(value: Dictionary) -> void:

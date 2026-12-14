@@ -18,6 +18,15 @@ This is the native Godot 4 project. The original Three.js browser game remains i
 
 The current scene is an intentionally small first-person graybox: one industrial training arena, one damageable target, the three weapon profiles and a first-pass mobile touch overlay. The primitive meshes are blockout geometry, not final production art.
 
+## Native combat systems
+
+- Scout, Gunner and Heavy archetypes with distinct health, movement and attack profiles.
+- Deterministic A* navigation, cover-aware line of sight, flank/anchor/support squad roles and shared contact memory.
+- Telegraph/windup/recovery attack state machine, directional threat prioritisation and eight-sector threat compass.
+- Destructible composite cover with weapon-specific damage, intact/damaged/critical/destroyed states and navigation-grid rebuilds.
+- Wave 1 encounter director with escalating enemy composition, kill tracking and inter-wave countdown.
+- Procedural armoured enemy blockout meshes and an expanded industrial arena. These are iteration assets, not final production character/environment packs.
+
 ## Controls
 
 Desktop:
@@ -28,6 +37,7 @@ Desktop:
 - 1 / 2 / 3 — switch weapon.
 - Shift — sprint.
 - C — crouch; press while sprinting to slide.
+- Mobile — left virtual stick, right-side look drag, FIRE, JUMP, RELOAD, SLIDE, SPRINT and SWAP touch controls.
 - Space — jump.
 - Escape — release/capture mouse.
 
