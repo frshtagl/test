@@ -370,7 +370,7 @@ func _run_tests() -> void:
 		return
 	if not _check(game.get_tree().get_nodes_in_group("arena_navigation_obstacles").size() >= 10, "The arena should register navigation-blocking geometry and cover."):
 		return
-	var spawned_enemy: Node = game.get_nodes_in_group("hostile_enemies")[0]
+	var spawned_enemy: Node = game.get_tree().get_nodes_in_group("hostile_enemies")[0]
 	if not _check(spawned_enemy.has_method("get_ai_state") and spawned_enemy.has_method("get_hit_target"), "Spawned enemies must expose AI and combat hit-zone interfaces."):
 		return
 	if not _check(game.get_node_or_null("HUD") != null, "HUD layer is missing."):
