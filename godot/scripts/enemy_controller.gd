@@ -87,6 +87,7 @@ func configure(enemy_type: String, target: Node3D, navigation_grid: Dictionary, 
 	health = max_health
 	_brain = TacticalAIScript.create_tactical_brain(archetype, _target_point(), _seed)
 	_brain["strafe_sign"] = strafe_sign
+	_brain["last_position"] = Vector2(position.x, position.z)
 
 
 func _ready() -> void:
@@ -149,7 +150,8 @@ func _physics_process(delta: float) -> void:
 	if not should_hold and waypoint is Vector2:
 		desired_direction = (waypoint as Vector2 - position_2d).normalized()
 	elif not should_hold and waypoint == null and position_2d.distance_to(Vector2(_brain["goal"])) > 0.8:
-		desired_direction = (Vector2(_brain["goal"]) - position_2d).normalized()
+		if TacticalAIScript.is_segment_clear_2d(position_2d, Vector2(_brain["goal"]), obstacles, float(_navigation_grid.get("clearance", 0.8)) * 0.85):
+			desired_direction = (Vector2(_brain["goal"]) - position_2d).normalized()
 
 	var allies: Array = get_tree().get_nodes_in_group("hostile_enemies")
 	var separation: Vector2 = SquadTacticsScript.calculate_squad_separation(global_position, allies, squad_id, self, 2.35)
@@ -166,6 +168,18 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.15
 	move_and_slide()
+	var actual_position := Vector2(global_position.x, global_position.z)
+	var previous_position: Vector2 = _brain.get("last_position", actual_position)
+	if actual_position.distance_to(previous_position) < 0.025 and desired_direction.length() > 0.3:
+		_brain["stuck_time"] = float(_brain["stuck_time"]) + dt
+		if float(_brain["stuck_time"]) >= 0.8:
+			strafe_sign *= -1.0
+			_brain["strafe_sign"] = strafe_sign
+			_brain["repath_timer"] = 0.0
+			_brain["stuck_time"] = 0.0
+	else:
+		_brain["stuck_time"] = 0.0
+	_brain["last_position"] = actual_position
 	_face_target_or_velocity(desired_direction)
 
 
