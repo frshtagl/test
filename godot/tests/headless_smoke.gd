@@ -157,7 +157,7 @@ func _run_tests() -> void:
 	var clamped_result: Dictionary = FPSControllerScript.step(clamped_state, {"yaw": 0.0, "moveForward": 1.0}, 5.0)
 	if not _check(float(clamped_result["dz"]) > -0.3, "Large frame deltas must be clamped."):
 		return
-	FPSControllerScript.reset_state(clamped_state)
+	FPSControllerScript.restore_movement_state(clamped_state)
 	if not _check(float(clamped_state["stamina"]) == 100.0 and float(clamped_state["height"]) == 0.0, "Movement reset should restore stamina and height."):
 		return
 
