@@ -366,8 +366,31 @@ func _run_tests() -> void:
 		return
 	if not _check(game.get_tree().get_nodes_in_group("arena_navigation_obstacles").size() >= 10, "The arena should register navigation-blocking geometry and cover."):
 		return
-	var spawned_enemy: Node = game.get_tree().get_nodes_in_group("hostile_enemies")[0]
+	var hostile_list: Array = game.get_tree().get_nodes_in_group("hostile_enemies")
+	var spawned_enemy: Node = hostile_list[0]
 	if not _check(spawned_enemy.has_method("get_ai_state") and spawned_enemy.has_method("get_hit_target"), "Spawned enemies must expose AI and combat hit-zone interfaces."):
+		return
+	if not _check(spawned_enemy.has_method("get_threat_snapshot") and not spawned_enemy.call("get_threat_snapshot").is_empty(), "Enemies must publish threat data to the tactical HUD."):
+		return
+	var archetype_counts: Dictionary = {}
+	for hostile in hostile_list:
+		var label: String = str(hostile.call("get_archetype_label"))
+		archetype_counts[label] = int(archetype_counts.get(label, 0)) + 1
+	if not _check(int(archetype_counts.get("SCOUT", 0)) == 2 and int(archetype_counts.get("GUNNER", 0)) == 1 and int(archetype_counts.get("HEAVY", 0)) == 1, "Wave one should contain the designed Scout/Gunner/Heavy composition."):
+		return
+	var mobile_controls: Node = game.get_node("MobileHUD/TouchControls")
+	var mobile_buttons: Dictionary = mobile_controls.call("_get_button_rects")
+	if not _check(mobile_buttons.has("fire") and mobile_buttons.has("weapon_next") and mobile_buttons.has("sprint"), "Mobile HUD should expose fire, weapon swap and sprint actions."):
+		return
+	var cover_node: Node = game.get_node("Arena/CoverLeft")
+	var navigation_count_before: int = game.get_tree().get_nodes_in_group("arena_navigation_obstacles").size()
+	cover_node.call("take_cover_damage", "precision", 105.0)
+	cover_node.call("take_cover_damage", "precision", 105.0)
+	if not _check(bool(cover_node.get("destroyed")), "Precision impacts should destroy a live arena barricade."):
+		return
+	if not _check(not cover_node.is_in_group("arena_navigation_obstacles"), "Destroyed cover must be removed from navigation blockers."):
+		return
+	if not _check(game.get_tree().get_nodes_in_group("arena_navigation_obstacles").size() == navigation_count_before - 1, "Destroying cover should rebuild the live navigation grid."):
 		return
 	if not _check(game.get_node_or_null("HUD") != null, "HUD layer is missing."):
 		return
