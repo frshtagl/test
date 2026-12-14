@@ -128,7 +128,7 @@ func _physics_process(delta: float) -> void:
 	_weapon_recoil = move_toward(_weapon_recoil, 0.0, delta * 0.95)
 	weapon_pivot.position.x = 0.34 + sin(bob_phase * 0.85) * 0.008 * movement_bob
 	weapon_pivot.position.z = -0.55 + _weapon_recoil
-	weapon_pivot.rotation.x = -_weapon_recoil * 0.48
+	weapon_pivot.rotation.x = _weapon_recoil * 0.48
 	_muzzle_flash_timer = maxf(0.0, _muzzle_flash_timer - delta)
 	muzzle_flash.visible = _muzzle_flash_timer > 0.0
 	muzzle_light.visible = _muzzle_flash_timer > 0.0
