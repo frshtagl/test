@@ -242,6 +242,8 @@ func _update_weapon_viewmodel() -> void:
 			barrel_mesh.bottom_radius = 0.078
 			barrel_mesh.height = 0.58
 			weapon_scope.visible = false
+			muzzle_flash.position.z = -0.94
+			muzzle_light.position.z = -0.94
 			weapon_energy_cell.position = Vector3(0.16, 0.02, -0.14)
 			_viewmodel_base_position = Vector3(0.39, -0.31, -0.52)
 			if energy_material != null:
@@ -254,6 +256,8 @@ func _update_weapon_viewmodel() -> void:
 			barrel_mesh.height = 1.02
 			weapon_scope.visible = true
 			weapon_scope.scale = Vector3(1.18, 1.22, 1.28)
+			muzzle_flash.position.z = -1.17
+			muzzle_light.position.z = -1.17
 			weapon_energy_cell.position = Vector3(0.12, 0.015, -0.3)
 			_viewmodel_base_position = Vector3(0.35, -0.25, -0.63)
 			if energy_material != null:
@@ -266,6 +270,8 @@ func _update_weapon_viewmodel() -> void:
 			barrel_mesh.height = 0.72
 			weapon_scope.visible = true
 			weapon_scope.scale = Vector3.ONE
+			muzzle_flash.position.z = -1.02
+			muzzle_light.position.z = -1.02
 			weapon_energy_cell.position = Vector3(0.122, 0.015, -0.18)
 			_viewmodel_base_position = Vector3(0.34, -0.27, -0.55)
 			if energy_material != null:
@@ -277,6 +283,10 @@ func _update_weapon_viewmodel() -> void:
 
 func get_viewmodel_weapon_id() -> String:
 	return _last_viewmodel_weapon_id
+
+
+func request_weapon_swap(weapon_id: String) -> bool:
+	return _weapon_system.request_weapon_swap(weapon_id)
 
 
 func get_stamina() -> int:
