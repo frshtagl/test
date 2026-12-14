@@ -155,7 +155,7 @@ static func step(state: Dictionary, input: Dictionary, delta_seconds: float, spe
 	}
 
 
-static func reset_state(state: Dictionary) -> Dictionary:
+static func restore_movement_state(state: Dictionary) -> Dictionary:
 	state.clear()
 	state.merge(create_state(), true)
 	return state
