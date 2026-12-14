@@ -73,7 +73,7 @@ Original SVG assets provide the main launcher icon, Android adaptive foreground/
 
 ## Latest Android debug APK
 
-<badge color="success">CI export verified</badge>
+**CI export verified.**
 
 - [Download latest ARM64 debug APK](https://github.com/frshtagl/test/actions/runs/49298110225/artifacts/16755908856)
 - APK size: approximately 27.6 MB.
