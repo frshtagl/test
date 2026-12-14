@@ -36,16 +36,28 @@ Android:
 - Right-side drag — look.
 - Fire, jump, reload, sprint and crouch touch zones.
 
+## Android debug APK
+
+The repository includes an Android Debug APK export preset targeting arm64 and Android API 36. The GitHub Actions workflow builds an installable debug APK using Godot's matching export templates, OpenJDK 17 and the Android 36 SDK toolchain.
+
+- Workflow: .github/workflows/godot-android-debug.yml
+- Trigger: pull request changes to the Android export configuration, or manual workflow dispatch.
+- Artifact: arena-zero-android-debug-apk.
+- The CI signing key is temporary and is never committed.
+- This is a development APK, not a Play Store release.
+
+A Google Play AAB is a separate release milestone. Godot 4.8 requires a Gradle build for AAB export; release signing must use a private keystore stored in GitHub Actions secrets. Never commit the release keystore or passwords.
+
 ## Automated validation
 
-From the repository root, the Godot workflow performs a headless editor import and runs:
+The Godot workflow performs a headless editor import and runs:
 
 - Project/scene load smoke checks.
 - Weapon cadence and ammunition checks.
 - Reload completion and weapon-switch checks.
 - Required player, camera, arena, target and HUD node checks.
 
-The original Node.js gameplay tests and VTK mesh checks remain in the existing quality workflow.
+The Android debug workflow additionally validates the exported APK archive and package identifier. The original Node.js gameplay tests and VTK mesh checks remain in the existing quality workflow.
 
 ## Asset policy
 

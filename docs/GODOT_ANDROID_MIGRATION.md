@@ -50,7 +50,19 @@ The scene is a graybox, not a final visual asset release. The temporary box weap
 - Landscape orientation and 60 Hz physics.
 - No external runtime CDN dependencies.
 
-The Android export process requires the Godot export templates and Android SDK/JDK configuration. Keep signing keys and passwords in GitHub Actions secrets; never commit keystores, passwords or signed production artifacts.
+## Android build configuration
+
+- OpenJDK 17.
+- Android platform API 36.
+- Android Build Tools 36.1.0.
+- Android NDK 29.0.14206865.
+- CMake 3.22.1.
+- Godot 4.8 matching export templates.
+- Initial debug APK targets arm64-v8a only.
+- A temporary debug keystore is generated inside CI; it is not stored in the repository.
+- The package identifier is currently com.frshtagl.arenazero and must be checked for availability before any public Play Store release.
+
+The manual Android debug workflow exports and validates an APK. A Google Play AAB is a later release gate: Godot 4.8 requires a Gradle build for AAB export. Release signing must use a private keystore and passwords stored only in GitHub Actions secrets. Never commit release signing material.
 
 ## Gameplay port order
 
@@ -82,16 +94,16 @@ Every migration increment must pass:
 - Godot headless editor import.
 - Godot headless scene and gameplay smoke tests.
 - Existing JavaScript and VTK regression tests.
-- Android export validation once export templates and SDK are configured.
+- Android debug APK export validation.
 - Manual Android playtesting for touch ergonomics, frame pacing, thermals, memory and visual quality.
 
 Do not claim stable 30/60 FPS until measured on identified physical devices. Do not call graybox primitives final AAA assets.
 
 ## Immediate next milestones
 
-- Verify the initial Godot project in CI.
+- Verify the Android debug APK export workflow.
 - Refine touch control layout using an Android device and safe-area measurements.
 - Port the complete deterministic weapon state machine and add regression tests.
 - Replace the blockout weapon with an original, properly modelled and animated GLB asset.
 - Build the first production character rig and one complete enemy animation set.
-- Configure a reproducible Android debug APK and release AAB workflow.
+- Add the Gradle-based AAB release workflow after the debug APK is validated and release signing secrets are configured.
