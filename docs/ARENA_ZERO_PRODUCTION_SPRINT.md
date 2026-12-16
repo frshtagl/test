@@ -31,3 +31,10 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Installed it on the south wall behind the current spawn. Replaced the overlapping centre visual panel only. The existing south wall collider, spawn, combat layout and navigation data remain authoritative. This is a sealed facade, not an interactive door.
 - Clean official Godot 4.8 headless import and gameplay suite, including gate/label load, absence of gate colliders, preserved south wall blocker and four walkable samples between spawn and the gate. Legacy browser smoke and `git diff --check` passed. No rendered screenshot or APK/device run.
 - Next: make a distinct first-person arrival beat that teaches the room and the first wave, without trapping the player or blocking the touch HUD. Verify transition and replay/reset behavior before adding new combat rules. A rendered desktop check remains an open gate before judging visual composition.
+
+### 03 — Arrival and wave readout
+
+- The existing top HUD label now shows `RELAY 01 // HOLD THE BAY` on arrival for 3.2 seconds, then the live wave number. Later waves retain their incoming identification for 1.8 seconds instead of losing it on the first processing frame. Upgrade, redeploy and intermission statuses supersede the cue where appropriate.
+- `godot/scripts/wave_readout.gd` is presentation only: one existing passive label, no overlay, no camera control, no new input handlers and no change to spawn, movement, weapon or upgrade timing.
+- Official Godot 4.8 headless import and gameplay suite passed. Integrated checks cover fresh scene and replay, arrival expiry, upgrade priority, countdown, wave-two cue and expiry, plus non-intercepting input and a respawn-message priority check. Browser smoke and `git diff --check` passed. No rendered layout, touch or device test.
+- Next: check the integrated arrival in a rendered desktop session, if available. Then build a second environmental cue at the bay's command end or add a focused accessibility/feedback improvement supported by that check.

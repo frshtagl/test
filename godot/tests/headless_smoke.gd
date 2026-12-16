@@ -9,6 +9,7 @@ const SquadTacticsScript: Script = preload("res://scripts/squad_tactics.gd")
 const CoverSystemScript: Script = preload("res://scripts/cover_system.gd")
 const ThreatAwarenessScript: Script = preload("res://scripts/threat_awareness.gd")
 const UpgradeSystemScript: Script = preload("res://scripts/upgrade_system.gd")
+const WaveReadoutScript: Script = preload("res://scripts/wave_readout.gd")
 
 
 func _initialize() -> void:
@@ -365,6 +366,15 @@ func _run_tests() -> void:
 	root.add_child(game)
 	await process_frame
 
+	var wave_status: Label = game.get_node("HUD/WaveStatus")
+	if not _check(wave_status.text == "RELAY 01  //  HOLD THE BAY" and wave_status.mouse_filter == Control.MOUSE_FILTER_IGNORE, "The arrival cue must be visible without intercepting touch or mouse input."):
+		return
+	game.call("_process", 3.3)
+	if not _check(wave_status.text == "RELAY 01  //  WAVE 01", "The arrival cue must clear without delaying the live wave."):
+		return
+	if not _check(WaveReadoutScript.format_line(3, 1.0, false, -1.0, 1.2) == "REDEPLOY  //  02s", "Respawn needs priority over an incoming-wave cue."):
+		return
+
 	if not _check(game.get_node_or_null("Arena") != null, "Arena node is missing."):
 		return
 	var relay_landmark := game.get_node_or_null("Arena/RelayBayLandmark") as Node3D
@@ -470,6 +480,9 @@ func _run_tests() -> void:
 
 	for hostile in hostile_list:
 		hostile.call("take_damage", 1000.0, "torso", 1.0)
+	game.call("_process", 0.0)
+	if not _check(wave_status.text == "WAVE 01  //  UPGRADE READY", "The HUD must announce the upgrade phase after clearing a wave."):
+		return
 	var upgrade_overlay: ColorRect = game.get_node("HUD/UpgradeOverlay")
 	if not _check(upgrade_overlay.visible, "Clearing a wave should open the upgrade selection overlay."):
 		return
@@ -484,6 +497,15 @@ func _run_tests() -> void:
 		return
 	if not _check(int(player_node.call("get_upgrade_stacks", selected_upgrade_id)) == previous_upgrade_stacks + 1, "Selecting an upgrade should apply and stack its effect."):
 		return
+	game.call("_process", 0.0)
+	if not _check(wave_status.text == "WAVE 02  //  IN 03s", "Selecting an upgrade must start the next-wave countdown."):
+		return
+	game.call("_process", 3.0)
+	if not _check(wave_status.text == "WAVE 02  //  INCOMING", "The second wave must run its own incoming cue."):
+		return
+	game.call("_process", 1.9)
+	if not _check(wave_status.text == "RELAY 01  //  WAVE 02", "Later incoming cues must expire into the live wave caption."):
+		return
 	if not _check(game.get_node_or_null("HUD") != null, "HUD layer is missing."):
 		return
 	if not _check(game.get_node_or_null("MobileHUD") != null, "Mobile HUD layer is missing."):
@@ -492,6 +514,13 @@ func _run_tests() -> void:
 		return
 
 	game.queue_free()
+	await process_frame
+	var redeploy: Node = MainScene.instantiate()
+	root.add_child(redeploy)
+	var redeploy_wave_status: Label = redeploy.get_node("HUD/WaveStatus")
+	if not _check(redeploy_wave_status.text == "RELAY 01  //  HOLD THE BAY", "A fresh scene must show the opening cue again."):
+		return
+	redeploy.queue_free()
 	await process_frame
 	print("ARENA ZERO Godot headless smoke tests passed.")
 	quit(0)

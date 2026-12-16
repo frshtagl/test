@@ -11,6 +11,10 @@ const TacticalAIScript = preload("res://scripts/tactical_ai.gd")
 const SquadTacticsScript = preload("res://scripts/squad_tactics.gd")
 const ThreatAwarenessScript = preload("res://scripts/threat_awareness.gd")
 const UpgradeSystemScript = preload("res://scripts/upgrade_system.gd")
+const WaveReadoutScript = preload("res://scripts/wave_readout.gd")
+
+const ARRIVAL_CUE_SECONDS: float = 3.2
+const WAVE_CUE_SECONDS: float = 1.8
 
 var _player: CharacterBody3D
 var _target: StaticBody3D
@@ -21,6 +25,7 @@ var _alive_enemies: Array[Node] = []
 var _wave_number: int = 1
 var _eliminations: int = 0
 var _intermission_remaining: float = -1.0
+var _wave_cue_remaining: float = 0.0
 var _respawn_remaining: float = -1.0
 var _upgrade_selection_active: bool = false
 var _upgrade_overlay: ColorRect
@@ -54,6 +59,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _status_label == null or _player == null:
 		return
+
+	_wave_cue_remaining = maxf(0.0, _wave_cue_remaining - delta)
 
 	if not _upgrade_selection_active and _alive_enemies.is_empty() and _intermission_remaining >= 0.0:
 		_intermission_remaining = maxf(0.0, _intermission_remaining - delta)
@@ -106,13 +113,21 @@ func _process(delta: float) -> void:
 		_eliminations,
 		target_health
 	]
-	if _wave_label != null:
-		if _upgrade_selection_active:
-			_wave_label.text = "WAVE %02d  //  AREA SECURED  //  SELECT ONE UPGRADE" % _wave_number
-		elif _alive_enemies.is_empty() and _intermission_remaining >= 0.0:
-			_wave_label.text = "WAVE %02d  //  NEXT DEPLOYMENT IN %02d" % [_wave_number + 1, ceili(_intermission_remaining)]
-		else:
-			_wave_label.text = "ARENA ZERO     //     WAVE %02d" % _wave_number
+	_refresh_wave_hud()
+
+
+func _refresh_wave_hud() -> void:
+	if _wave_label == null:
+		return
+	var caption := WaveReadoutScript.format_line(
+		_wave_number,
+		_wave_cue_remaining,
+		_upgrade_selection_active,
+		_intermission_remaining if _alive_enemies.is_empty() else -1.0,
+		_respawn_remaining
+	)
+	if caption != _wave_label.text:
+		_wave_label.text = caption
 
 
 func _build_world() -> void:
@@ -279,8 +294,8 @@ func _spawn_wave() -> void:
 		var assignment: Dictionary = SquadTacticsScript.create_squad_assignment(enemy_types[index], index + 1, _wave_number, 4)
 		var spawn_position: Vector3 = spawn_points[index % spawn_points.size()]
 		_create_enemy(enemy_types[index], spawn_position, assignment, index + 1)
-	if _wave_label != null:
-		_wave_label.text = "INCOMING  //  WAVE %02d" % _wave_number
+	_wave_cue_remaining = ARRIVAL_CUE_SECONDS if _wave_number == 1 else WAVE_CUE_SECONDS
+	_refresh_wave_hud()
 
 
 func _create_enemy(enemy_type: String, spawn_position: Vector3, assignment: Dictionary, sequence: int) -> void:
