@@ -63,3 +63,6 @@ Do not import scraped or unlicensed models, textures, sound effects or music. Re
 
 ### Reserve alarm
 - `environment/reserve_alarm.tscn`: original, editable shell and two steady amber lenses with a text label. Mounted twice and shares scene resources; no collision, lights, shadows or downloads.
+
+### West coolant manifold
+- `environment/coolant_manifold.tscn`: original editable W-02 wall dressing with paired low-segment cylinders, shared collars, cross-pipes, shell and label. All parts use native mesh resources without external textures, audio, lights or colliders.

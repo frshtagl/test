@@ -19,6 +19,7 @@ const RelayLinkScript = preload("res://scripts/relay_link.gd")
 const RELAY_LINK_MARKER: PackedScene = preload("res://assets/environment/relay_link_marker.tscn")
 
 const ArenaRecordScript = preload("res://scripts/arena_record.gd")
+const COOLANT_MANIFOLD: PackedScene = preload("res://assets/environment/coolant_manifold.tscn")
 const RESERVE_ALARM: PackedScene = preload("res://assets/environment/reserve_alarm.tscn")
 const SPLIT_WAVE: int = 3
 const RELAY_RESERVE_COUNT: int = 2
@@ -319,6 +320,13 @@ func _build_arena() -> void:
 	add_child(arena)
 	_mount_reserve_alarm(arena, "NorthReserveAlarm", Vector3(-4.0, 2.65, -16.36), 0.0)
 	_mount_reserve_alarm(arena, "SouthReserveAlarm", Vector3(-4.0, 2.65, 16.36), PI)
+
+	# Decorative west-side landmark stays behind the playable navigation boundary.
+	var coolant := COOLANT_MANIFOLD.instantiate() as Node3D
+	coolant.name = "WestCoolantManifold"
+	coolant.position = Vector3(-16.47, 1.46, 6.25)
+	coolant.rotation.y = PI / 2.0
+	arena.add_child(coolant)
 
 	# Mount onto the north wall; keep the sightline marker out of collision and pathfinding.
 	var relay_bay_sign: Node3D = RELAY_BAY_SIGN.instantiate()

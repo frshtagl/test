@@ -456,6 +456,20 @@ func _run_tests() -> void:
 		return
 	if not _check(relay_landmark.find_children("*", "CollisionObject3D", true, false).is_empty() and not relay_landmark.is_in_group("arena_navigation_obstacles"), "Relay Bay's landmark must be visual-only."):
 		return
+	var coolant := game.get_node_or_null("Arena/WestCoolantManifold") as Node3D
+	if not _check(coolant != null and coolant.get_node("BayTitle").text.contains("COOLANT") and coolant.find_children("*", "CollisionObject3D", true, false).is_empty(), "The west wall should load a labelled visual-only coolant bay."):
+		return
+	var coolant_meshes := coolant.find_children("*", "MeshInstance3D", true, false)
+	if not _check(coolant_meshes.size() == 11 and coolant.global_transform.basis.z.is_equal_approx(Vector3.RIGHT), "The compact west assembly should face the playable room."):
+		return
+	for mesh_node: MeshInstance3D in coolant_meshes:
+		var world_bounds: AABB = mesh_node.global_transform * mesh_node.get_aabb()
+		if not _check(world_bounds.end.x <= -15.95 and world_bounds.position.y > 0.0 and mesh_node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Coolant parts must stay against the wall, above the floor and outside the play corridor."):
+			return
+	var west_grid: Dictionary = game.get("_navigation_grid")
+	for point: Vector2 in [Vector2(-14.0, 5.0), Vector2(-14.0, 6.25), Vector2(-14.0, 7.5)]:
+		if not _check(TacticalAIScript.is_walkable_position(west_grid, point), "The west pass-by lane must stay walkable."):
+			return
 	var relay_console := game.get_node_or_null("Arena/NorthRelayConsole") as Node3D
 	if not _check(relay_console != null and relay_console.get_node_or_null("StatusText") is Label3D, "Relay Bay should have the console and a readable world-space label node."):
 		return

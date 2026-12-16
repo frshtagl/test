@@ -114,3 +114,10 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Only a fully cleared wave updates the record, never the gap between reserve groups. A same/lower wave cannot replace a higher value. Saves stage a small file before replacing the previous record, and malformed, missing or unavailable storage does not block play. A failed write is labeled NOT SAVED during that run.
 - Godot 4.8 headless tests exercise the actual wave-one and wave-three UI, reserve gap, write/readback through a fresh record instance, lower-wave rejection, and invalid or unwritable test paths. Browser smoke and diff hygiene also passed. No new APK or device storage test.
 - Next: prototype a larger presentation or gameplay milestone; keep the separate debug APK snapshot unchanged.
+
+### 15 — West coolant bay landmark
+
+- Dressed the otherwise unmarked west wall with an original 2.65-metre coolant bank. W-02 has paired graphite-blue cylinders, amber collars, short cross-pipes and a compact label, giving this side a distinct silhouette from the north console and south service gate. The assembly uses eleven small meshes and one label; paired details share mesh resources.
+- The entire assembly stays within 0.45 m of the west wall. No new physics, navigation blockers, dynamic lighting, textures, or game behavior. The status lens is decorative; this is not another interactable.
+- Godot 4.8 headless checks load the live instance and verify heading, wall-side bounds, shadow flags, and three adjacent walkable samples. Browser smoke and diff checks likewise passed. No rendered composition, device performance or new APK was claimed.
+- Next: consider making the opposite side distinct, or a verified visual capture that shows how these landmarks read together.
