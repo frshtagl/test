@@ -73,6 +73,17 @@ func _run_tests() -> void:
 	isolated_cues.call("set_focused", true)
 	if not _check(not bool(isolated_cues.call("play_event", 2, false)) and bool(isolated_cues.call("play_event", 2, true)), "Regaining focus should not replay a stale sound."):
 		return
+	var reserve_sound: AudioStreamWAV = EncounterCuesScript.build_reserve_sound()
+	if not _check(is_equal_approx(reserve_sound.get_length(), 0.39) and reserve_sound.data.decode_s16(0) == 0 and reserve_sound.data.decode_s16(reserve_sound.data.size() - 2) == 0, "Reserve chime should have a short defined duration and silent endpoints."):
+		return
+	if not _check(bool(isolated_cues.call("play_event", 3, false)) and bool(isolated_cues.call("play_reserve_alert", 3)) and not bool(isolated_cues.call("play_reserve_alert", 3)) and bool(isolated_cues.call("play_event", 3, true)), "The same wave can play arrival, one reserve alert, then one upgrade cue in order."):
+		return
+	isolated_cues.call("set_muted", true)
+	if not _check(not bool(isolated_cues.call("play_reserve_alert", 4)), "Mute must suppress the reserve alert."):
+		return
+	isolated_cues.call("set_muted", false)
+	if not _check(not bool(isolated_cues.call("play_reserve_alert", 4)), "Unmuting must not replay the missed warning."):
+		return
 	isolated_cues.queue_free()
 
 	var weapons = WeaponSystemScript.new()
@@ -659,12 +670,17 @@ func _run_tests() -> void:
 	var wave_three: Array = game.get("_alive_enemies").duplicate()
 	if not _check(game.get("_wave_number") == 3 and wave_three.size() == 5 and game.get("_reserve_types").size() == 2, "Wave three should stage its seven existing enemies in two groups."):
 		return
+	var north_alarm := game.get_node("Arena/NorthReserveAlarm") as Node3D
+	var south_alarm := game.get_node("Arena/SouthReserveAlarm") as Node3D
+	if not _check(north_alarm.find_children("*", "CollisionObject3D", true, false).is_empty() and south_alarm.find_children("*", "Light3D", true, false).is_empty() and not north_alarm.get_node("Signal").visible and not south_alarm.get_node("Signal").visible, "Reserve alarm props should be initially idle, visual-only and unlit."):
+		return
+	game.call("_set_cues_muted", true)
 	for i in range(2):
 		wave_three[i].call("take_damage", 1000.0, "torso", 1.0)
 	if not _check(float(game.get("_reserve_remaining")) < 0.0, "The reserve countdown should not start while three opening robots remain."):
 		return
 	wave_three[2].call("take_damage", 1000.0, "torso", 1.0)
-	if not _check(is_equal_approx(float(game.get("_reserve_remaining")), 2.0), "Two opening robots remaining should arm the reserve countdown."):
+	if not _check(is_equal_approx(float(game.get("_reserve_remaining")), 2.0) and north_alarm.get_node("Signal").visible and south_alarm.get_node("Signal").visible, "Two robots left should arm the countdown and both steady alarms, even when muted."):
 		return
 	for i in range(3, 5):
 		wave_three[i].call("take_damage", 1000.0, "torso", 1.0)
@@ -677,7 +693,7 @@ func _run_tests() -> void:
 	player_node.set("global_position", Vector3(8.0, 0.0, -13.0))
 	game.call("_process", 1.0)
 	var reserve_enemies: Array = game.get("_alive_enemies").duplicate()
-	if not _check(reserve_enemies.size() == 2 and wave_status.text.contains("REINFORCEMENTS ARRIVED"), "Exactly two reserves should appear when the countdown finishes."):
+	if not _check(reserve_enemies.size() == 2 and wave_status.text.contains("REINFORCEMENTS ARRIVED") and not north_alarm.get_node("Signal").visible and not south_alarm.get_node("Signal").visible, "Exactly two reserves should arrive and clear both alarms."):
 		return
 	for hostile in reserve_enemies:
 		var position: Vector3 = hostile.global_position

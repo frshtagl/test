@@ -18,6 +18,7 @@ const EncounterCuesScript = preload("res://scripts/encounter_cues.gd")
 const RelayLinkScript = preload("res://scripts/relay_link.gd")
 const RELAY_LINK_MARKER: PackedScene = preload("res://assets/environment/relay_link_marker.tscn")
 
+const RESERVE_ALARM: PackedScene = preload("res://assets/environment/reserve_alarm.tscn")
 const SPLIT_WAVE: int = 3
 const RELAY_RESERVE_COUNT: int = 2
 const RESERVE_ARRIVAL_SECONDS: float = 2.0
@@ -57,6 +58,7 @@ var _alive_enemies: Array[Node] = []
 var _wave_number: int = 1
 var _eliminations: int = 0
 var _intermission_remaining: float = -1.0
+var _reserve_alarm_signals: Array[Node3D] = []
 var _reserve_types: Array[String] = []
 var _reserve_first_index: int = 0
 var _reserve_remaining: float = -1.0
@@ -293,10 +295,26 @@ func _build_world() -> void:
 	add_child(fill_light)
 
 
+func _set_reserve_alarm(active: bool) -> void:
+	for signal_display in _reserve_alarm_signals:
+		signal_display.visible = active
+
+
+func _mount_reserve_alarm(arena: Node3D, alarm_name: String, placement: Vector3, rotation_y: float) -> void:
+	var alarm := RESERVE_ALARM.instantiate() as Node3D
+	alarm.name = alarm_name
+	alarm.position = placement
+	alarm.rotation.y = rotation_y
+	arena.add_child(alarm)
+	_reserve_alarm_signals.append(alarm.get_node("Signal") as Node3D)
+
+
 func _build_arena() -> void:
 	var arena := Node3D.new()
 	arena.name = "Arena"
 	add_child(arena)
+	_mount_reserve_alarm(arena, "NorthReserveAlarm", Vector3(-4.0, 2.65, -16.36), 0.0)
+	_mount_reserve_alarm(arena, "SouthReserveAlarm", Vector3(-4.0, 2.65, 16.36), PI)
 
 	# Mount onto the north wall; keep the sightline marker out of collision and pathfinding.
 	var relay_bay_sign: Node3D = RELAY_BAY_SIGN.instantiate()
@@ -421,6 +439,7 @@ func _spawn_wave() -> void:
 	_reserve_types.clear()
 	_reserve_remaining = -1.0
 	_reserve_notice_remaining = 0.0
+	_set_reserve_alarm(false)
 	_reserve_first_index = enemy_types.size()
 	if _wave_number == SPLIT_WAVE:
 		_reserve_first_index -= RELAY_RESERVE_COUNT
@@ -470,6 +489,7 @@ func _tick_wave_reserve(delta: float) -> void:
 	if _reserve_remaining > 0.0:
 		return
 	_reserve_remaining = -1.0
+	_set_reserve_alarm(false)
 	for i in range(_reserve_types.size()):
 		_deploy_wave_enemy(_reserve_types[i], _reserve_first_index + i, true)
 	_reserve_types.clear()
@@ -501,6 +521,8 @@ func _on_enemy_died(enemy: Node) -> void:
 	if not _reserve_types.is_empty():
 		if _reserve_remaining < 0.0 and _alive_enemies.size() <= 2:
 			_reserve_remaining = RESERVE_ARRIVAL_SECONDS
+			_set_reserve_alarm(true)
+			_encounter_cues.play_reserve_alert(_wave_number)
 		return
 	if _alive_enemies.is_empty():
 		_show_upgrade_selection()

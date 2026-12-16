@@ -60,3 +60,6 @@ Do not import scraped or unlicensed models, textures, sound effects or music. Re
 
 ### Interactive relay readout
 - The original relay console now includes a two-mesh charge display with a noninteractive text readout. All visual states mirror the existing Relay Link; the display has no collision, lights, or new external dependencies.
+
+### Reserve alarm
+- `environment/reserve_alarm.tscn`: original, editable shell and two steady amber lenses with a text label. Mounted twice and shares scene resources; no collision, lights, shadows or downloads.

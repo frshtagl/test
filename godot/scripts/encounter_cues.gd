@@ -8,12 +8,14 @@ var has_focus: bool = true
 var _last_event: int = 0
 var _wave_sound: AudioStreamWAV
 var _upgrade_sound: AudioStreamWAV
+var _reserve_sound: AudioStreamWAV
 
 
 func _ready() -> void:
 	volume_db = -12.0
 	_wave_sound = build_sound(false)
 	_upgrade_sound = build_sound(true)
+	_reserve_sound = build_reserve_sound()
 
 
 func _exit_tree() -> void:
@@ -33,9 +35,17 @@ func set_focused(value: bool) -> void:
 
 
 func play_event(wave: int, is_upgrade: bool) -> bool:
-	if wave < 1:
+	return _play_once(wave, 2 if is_upgrade else 0, _upgrade_sound if is_upgrade else _wave_sound)
+
+
+func play_reserve_alert(wave: int) -> bool:
+	return _play_once(wave, 1, _reserve_sound)
+
+
+func _play_once(wave: int, phase: int, cue: AudioStreamWAV) -> bool:
+	if wave < 1 or cue == null:
 		return false
-	var event_id: int = wave * 2 + int(is_upgrade)
+	var event_id: int = wave * 3 + phase
 	if event_id <= _last_event:
 		return false
 	_last_event = event_id
@@ -44,7 +54,7 @@ func play_event(wave: int, is_upgrade: bool) -> bool:
 	# Retire the previous short cue before replacing its stream.
 	if playing:
 		stop()
-	stream = _upgrade_sound if is_upgrade else _wave_sound
+	stream = cue
 	play()
 	return true
 
@@ -54,6 +64,14 @@ static func build_sound(is_upgrade: bool) -> AudioStreamWAV:
 	var duration: float = 0.31 if is_upgrade else 0.26
 	var note_length: float = 0.125 if is_upgrade else 0.105
 	var second_start: float = 0.153 if is_upgrade else 0.124
+	return _build_pair(frequencies, duration, note_length, second_start)
+
+
+static func build_reserve_sound() -> AudioStreamWAV:
+	return _build_pair(Vector2(293.66, 196.0), 0.39, 0.147, 0.176)
+
+
+static func _build_pair(frequencies: Vector2, duration: float, note_length: float, second_start: float) -> AudioStreamWAV:
 	var samples: int = roundi(duration * SAMPLE_RATE)
 	var bytes := PackedByteArray()
 	bytes.resize(samples * 2)

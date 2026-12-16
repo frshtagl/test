@@ -100,3 +100,10 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - The reserve placement prefers existing walkable points clear of the player and active robots, checking them in deterministic order. There is no added AI, weapon behavior, objective reward or arena collision. HUD warning and arrival lines use the existing label and preserve priority for redeploy and upgrades.
 - Official Godot 4.8 headless suite exercises the real wave-three transition, trigger threshold, immediate first-group clear, warning and expiration, reserve positions, one-time spawn and final upgrade. Also checked browser smoke and diff hygiene. No new APK, device balance or pacing assessment.
 - Next: consider a visual cue at reserve entry points or an optional distinct arena beat, after checking the existing wave three behavior on a rendered client if one becomes available.
+
+### 13 — Reinforcement warning in the room
+
+- Added a pair of original wall annunciators on the north and south sides. Their steady amber inserts and text appear only while wave-three reserves are inbound. These are general room warnings, not spawn markers; they add no light nodes, shadows, collision, flashing or input.
+- A short original descending cue plays once at countdown start using the existing cue mute and focus controls. The existing HUD countdown and arrival text remain available without audio. No change to wave timing, reserve selection, or reward.
+- Godot 4.8 native smoke now checks exact ordering and suppression of the chime, steady alarm visibility with audio muted, and clearing both alarms at deployment. Clean headless editor import, legacy browser smoke and diff checks passed. No rendered visibility, speaker mix, physical-device playtest or new APK was verified.
+- Next: shift from this encounter's feedback to a different gameplay or scene milestone; keep the existing APK snapshot for device comparison.
