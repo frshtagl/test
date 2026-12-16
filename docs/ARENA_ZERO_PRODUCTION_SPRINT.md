@@ -140,3 +140,9 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Closed the visible helmet gap with a tapered neck bearing. Added shoulder guards and replaced the flat boots with shared bevel-cut armour. The new original OBJ is reproducible from its Python source, with 24 geometric vertices, 44 outward-wound triangles and two incident triangles per edge. Only three mesh nodes were added to the body; the four armour mounts share one mesh.
 - The live Godot test verifies that the bearing overlaps both helmet and torso bounds, and that the shoulder plate and boot share the imported mesh. Idle and gait, hit zones and other archetypes remain unchanged. Official Godot 4.8 import and native smoke, generator reproducibility, legacy browser smoke and whitespace checks passed.
 - New front/rear studio stills are under [Scout proof pass 2](art/SCOUT_STUDIO_PROOF.md#pass-2-neck-and-armour), kept separately from the first pass. They show 23 actual live mesh nodes including the detachable pack. No gameplay render, device run or APK export.
+
+### 19 — Relay 01 environment proof
+
+- Exported the real arena subtree with 92 visible mesh nodes and two review cameras, then rendered an eye-height command-bay view and an overhead layout in Blender 4.3.2. [Preview and repeatable commands](art/RELAY_01_ENVIRONMENT_PROOF.md). Inactive nodes are pruned only from the static export for Blender compatibility.
+- The view supports the north relay/ring sightline, and reveals that the east wall and central cover still lack distinct detail. Geometry is exact; Blender review lighting is not the native renderer. No player HUD, game labels, animation, phone test or APK export.
+- Official Godot 4.8 editor import, static export, headless gameplay smoke, legacy browser smoke and diff hygiene passed. Runtime game files are unchanged.

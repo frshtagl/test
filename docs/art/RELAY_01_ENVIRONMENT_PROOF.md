@@ -1,0 +1,24 @@
+# Relay 01 environment proof
+
+| Eye-height sightline toward the command bay | Overhead layout |
+| --- | --- |
+| ![Relay 01 eye-height artwork proof](relay01-sightline.jpg) | ![Relay 01 arena layout from above](relay01-overview.jpg) |
+
+The views use the actual `Arena` geometry from Godot snapshot `79a11b72457d9affbd51f427a36d04020ecc5074`, including the wave-two floor ring, service gate, command section and W-02 coolant bay. The cameras are study views, and rendering uses Blender review lighting. Godot world fog, glow, UI, game actors and native `Label3D` text are not represented. These are layout and mesh references, not screenshots, a device run, or a performance estimate.
+
+## Reproduce the two views
+
+From the repository root, with Godot 4.8 and Blender 4.3.2:
+
+```sh
+godot --headless --editor --path godot --quit
+godot --headless --path godot --script res://tools/export_relay_proof.gd -- /tmp/relay-01.glb
+blender --background --threads 4 --python-exit-code 1 --python tools/art/render_relay_proof.py -- /tmp/relay-01.glb docs/art/relay01-sightline.jpg sightline
+blender --background --threads 4 --python-exit-code 1 --python tools/art/render_relay_proof.py -- /tmp/relay-01.glb docs/art/relay01-overview.jpg overview
+```
+
+The static export drops meshes hidden in this snapshot, including inactive alarm faces and charge fill. That avoids a visibility extension Blender 4.3 cannot read and does not change any game scene.
+
+## Art review
+
+The console and cyan floor ring already carry the north-side objective visually. The east wall still reads as a blank dark surface compared with the west coolant bay. The central cover is useful in layout but visually uniform, and the high view makes the transverse beams read as evenly spaced bars. Prioritize a distinct east-side silhouette or better cover segmentation before adding more signage. Recheck actual in-game lighting and label legibility separately.
