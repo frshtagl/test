@@ -107,3 +107,10 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - A short original descending cue plays once at countdown start using the existing cue mute and focus controls. The existing HUD countdown and arrival text remain available without audio. No change to wave timing, reserve selection, or reward.
 - Godot 4.8 native smoke now checks exact ordering and suppression of the chime, steady alarm visibility with audio muted, and clearing both alarms at deployment. Clean headless editor import, legacy browser smoke and diff checks passed. No rendered visibility, speaker mix, physical-device playtest or new APK was verified.
 - Next: shift from this encounter's feedback to a different gameplay or scene milestone; keep the existing APK snapshot for device comparison.
+
+### 14 — Local best wave record
+
+- The upgrade screen shows the highest fully cleared wave and flags a new saved record. The value is one versioned integer in private Godot app storage; no account, leaderboard, telemetry or resumable run. Restart still drops current-run progress without clearing the best.
+- Only a fully cleared wave updates the record, never the gap between reserve groups. A same/lower wave cannot replace a higher value. Saves stage a small file before replacing the previous record, and malformed, missing or unavailable storage does not block play. A failed write is labeled NOT SAVED during that run.
+- Godot 4.8 headless tests exercise the actual wave-one and wave-three UI, reserve gap, write/readback through a fresh record instance, lower-wave rejection, and invalid or unwritable test paths. Browser smoke and diff hygiene also passed. No new APK or device storage test.
+- Next: prototype a larger presentation or gameplay milestone; keep the separate debug APK snapshot unchanged.

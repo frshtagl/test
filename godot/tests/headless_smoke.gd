@@ -1,5 +1,6 @@
 extends SceneTree
 
+const ArenaRecordScript: Script = preload("res://scripts/arena_record.gd")
 const MainScene: PackedScene = preload("res://scenes/main.tscn")
 const WeaponSystemScript: Script = preload("res://scripts/weapon_system.gd")
 const CombatSystemScript: Script = preload("res://scripts/combat_system.gd")
@@ -416,7 +417,23 @@ func _run_tests() -> void:
 		return
 	stage_cover.free()
 
+	var test_record_path: String = "user://arena-zero-smoke-%d-%d.dat" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var test_record = ArenaRecordScript.new(test_record_path)
+	if not _check(test_record.best_wave == 0 and not test_record.record_clear(0), "A missing record should start empty and reject invalid clears."):
+		return
+	var invalid_record_path: String = test_record_path + ".invalid"
+	var invalid_record_file := FileAccess.open(invalid_record_path, FileAccess.WRITE)
+	invalid_record_file.store_string("AZ1\n31")
+	invalid_record_file.close()
+	var invalid_record = ArenaRecordScript.new(invalid_record_path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(invalid_record_path))
+	if not _check(invalid_record.best_wave == 0, "A torn record must not be mistaken for a valid wave."):
+		return
+	var unwritable_record = ArenaRecordScript.new(test_record_path + "/missing-parent.dat")
+	if not _check(unwritable_record.record_clear(2) and unwritable_record.best_wave == 2 and unwritable_record.saved_wave == 0, "A failed write should preserve the live best without calling it saved."):
+		return
 	var game: Node = MainScene.instantiate()
+	game.set("_arena_record", test_record)
 	root.add_child(game)
 	await process_frame
 
@@ -593,6 +610,9 @@ func _run_tests() -> void:
 	var selected_button: Button = upgrade_container.get_child(0)
 	var selected_upgrade_id: String = str(selected_button.name).trim_prefix("Upgrade_")
 	var previous_upgrade_stacks: int = int(player_node.call("get_upgrade_stacks", selected_upgrade_id))
+	var record_label := upgrade_container.get_parent().get_node("ArenaRecord") as Label
+	if not _check(record_label.text.contains("BEST WAVE: 01 CLEARED") and record_label.text.contains("NEW RECORD") and test_record.saved_wave == 1, "The first completed wave should show and persist a new record."):
+		return
 	var restart_open: Button = upgrade_container.get_parent().get_node("RestartRun")
 	var restart_confirmation: HBoxContainer = upgrade_container.get_parent().get_node("RestartConfirmation")
 	restart_open.pressed.emit()
@@ -685,7 +705,7 @@ func _run_tests() -> void:
 	for i in range(3, 5):
 		wave_three[i].call("take_damage", 1000.0, "torso", 1.0)
 	game.call("_process", 0.0)
-	if not _check(not upgrade_overlay.visible and wave_status.text.contains("REINFORCEMENTS IN 02s"), "Defeating the first group must not finish a wave with reserves pending."):
+	if not _check(not upgrade_overlay.visible and wave_status.text.contains("REINFORCEMENTS IN 02s") and test_record.saved_wave == 2, "Defeating the first group must not finish a wave with reserves pending."):
 		return
 	game.call("_process", 1.0)
 	if not _check(game.get("_alive_enemies").is_empty(), "Reserves should wait out the countdown."):
@@ -705,6 +725,12 @@ func _run_tests() -> void:
 	for hostile in reserve_enemies:
 		hostile.call("take_damage", 1000.0, "torso", 1.0)
 	if not _check(upgrade_overlay.visible, "Defeating both groups must open the usual upgrade menu."):
+		return
+	var persisted_record = ArenaRecordScript.new(test_record_path)
+	var lower_wave_improved: bool = persisted_record.record_clear(1)
+	var fresh_record = ArenaRecordScript.new(test_record_path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_record_path))
+	if not _check(fresh_record.best_wave == 3 and fresh_record.saved_wave == 3 and not lower_wave_improved and record_label.text.contains("BEST WAVE: 03 CLEARED"), "The completed wave must survive reload and a lower run must not replace it."):
 		return
 	current_scene = game
 	game.call("_set_cues_muted", true)

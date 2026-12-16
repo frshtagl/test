@@ -18,6 +18,7 @@ const EncounterCuesScript = preload("res://scripts/encounter_cues.gd")
 const RelayLinkScript = preload("res://scripts/relay_link.gd")
 const RELAY_LINK_MARKER: PackedScene = preload("res://assets/environment/relay_link_marker.tscn")
 
+const ArenaRecordScript = preload("res://scripts/arena_record.gd")
 const RESERVE_ALARM: PackedScene = preload("res://assets/environment/reserve_alarm.tscn")
 const SPLIT_WAVE: int = 3
 const RELAY_RESERVE_COUNT: int = 2
@@ -68,6 +69,9 @@ var _respawn_remaining: float = -1.0
 var _upgrade_selection_active: bool = false
 var _upgrade_overlay: ColorRect
 var _upgrade_heading: Label
+var _upgrade_record_label: Label
+var _arena_record := ArenaRecordScript.new()
+var _new_wave_record: bool = false
 var _upgrade_choice_container: HBoxContainer
 var _restart_open: Button
 var _restart_row: HBoxContainer
@@ -516,6 +520,8 @@ func _create_enemy(enemy_type: String, spawn_position: Vector3, assignment: Dict
 
 
 func _on_enemy_died(enemy: Node) -> void:
+	if not _alive_enemies.has(enemy):
+		return
 	_eliminations += 1
 	_alive_enemies.erase(enemy)
 	if not _reserve_types.is_empty():
@@ -525,6 +531,7 @@ func _on_enemy_died(enemy: Node) -> void:
 			_encounter_cues.play_reserve_alert(_wave_number)
 		return
 	if _alive_enemies.is_empty():
+		_new_wave_record = _arena_record.record_clear(_wave_number)
 		_show_upgrade_selection()
 
 
@@ -588,12 +595,12 @@ func _build_upgrade_overlay(hud_layer: CanvasLayer) -> void:
 	_upgrade_heading.add_theme_color_override("font_color", Color(0.65, 0.95, 1.0))
 	layout.add_child(_upgrade_heading)
 
-	var subtitle := Label.new()
-	subtitle.text = "SELECT ONE FIELD MODIFICATION // STACK UPGRADES BETWEEN WAVES"
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 13)
-	subtitle.add_theme_color_override("font_color", Color(0.58, 0.72, 0.79))
-	layout.add_child(subtitle)
+	_upgrade_record_label = Label.new()
+	_upgrade_record_label.name = "ArenaRecord"
+	_upgrade_record_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_upgrade_record_label.add_theme_font_size_override("font_size", 15)
+	_upgrade_record_label.add_theme_color_override("font_color", Color(0.66, 0.84, 0.90))
+	layout.add_child(_upgrade_record_label)
 
 	_upgrade_choice_container = HBoxContainer.new()
 	_upgrade_choice_container.name = "UpgradeChoices"
@@ -629,6 +636,12 @@ func _set_restart_confirmation(armed: bool) -> void:
 	_restart_open.visible = not armed
 	_restart_row.visible = armed
 	_upgrade_heading.text = "RESTART? CURRENT RUN WILL BE LOST" if armed else "WAVE %02d CLEARED // SELECT ONE UPGRADE" % _wave_number
+	if _arena_record.best_wave <= 0:
+		_upgrade_record_label.text = ""
+	elif _arena_record.saved_wave < _arena_record.best_wave:
+		_upgrade_record_label.text = "BEST WAVE: %02d CLEARED  //  NOT SAVED" % _arena_record.best_wave
+	else:
+		_upgrade_record_label.text = "BEST WAVE: %02d CLEARED%s" % [_arena_record.best_wave, "  //  NEW RECORD" if _new_wave_record else ""]
 
 
 func _request_restart() -> void:
