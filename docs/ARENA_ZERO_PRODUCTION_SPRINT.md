@@ -60,3 +60,9 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Original `godot/assets/environment/relay_link_marker.tscn` has a low-segment torus and label, no collision or navigation. Logic is in `godot/scripts/relay_link.gd` and the existing arena/controller; no new input binding.
 - Godot 4.8 clean headless import and gameplay smoke passed, including early availability, walkable marker, uninterrupted charge, reset conditions, reward capped and consumed once, and fresh scene reset. Legacy browser smoke and `git diff --check` passed. Visual readability, combat balance and native touch remain unverified.
 - Next: verify the scene and control layouts where possible; improve completion feedback without adding a modal, and consider a real run-restart affordance with tests before adding more progression.
+
+### 07 — Relay repair standby and result feedback
+
+- The north ring no longer spends its one-use repair while the player is at full health. Its marker and existing HUD explain that the repair is on standby. A successful sync shows the health actually restored (in the same whole HP as VITALS) for 2.4 seconds, then returns to the online state. Backgrounding clears the temporary notice. No added control, modal, scene or combat tuning.
+- Verified on official Godot 4.8: headless editor import and native gameplay suite cover waiting more than a full charge at full health, then receiving a 12 HP capped repair, seeing the exact result, and returning to ONLINE without a second repair. Legacy browser smoke and diff hygiene also passed. No new renderer, APK or physical device check.
+- Next: implement an explicit confirmed restart or build a new original production asset; keep the review-branch cadence and native tests.

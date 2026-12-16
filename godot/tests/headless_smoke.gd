@@ -584,14 +584,21 @@ func _run_tests() -> void:
 	if not _check(relay_marker.visible and TacticalAIScript.is_walkable_position(relay_grid, Vector2(relay_position.x, relay_position.z)), "Wave two must expose a reachable relay."):
 		return
 	var max_hp: float = float(player_node.call("get_max_health"))
-	player_node.set("health", max_hp - 40.0)
+	player_node.set("health", max_hp)
 	player_node.set("global_position", relay_position)
-	for i in 10:
-		game.call("_update_relay_link", 0.25)
-	if not _check(float(player_node.get("health")) == max_hp - 15.0 and relay_marker.get_node("ChargeText").text == "LINK ONLINE", "Completing the relay should give one 25 HP repair and mark the link online."):
+	for i in 11:
+		game.call("_process", 0.25)
+	var relay_status := game.get_node("HUD/Status") as Label
+	if not _check(not bool(game.get("_relay_link").completed) and float(game.get("_relay_link").charge) == 0.0 and relay_status.text.contains("READY WHEN DAMAGED"), "Standing inside the ring at full health should not spend the repair."):
 		return
-	game.call("_update_relay_link", 0.25)
-	if not _check(float(player_node.get("health")) == max_hp - 15.0, "Staying on the completed relay must not grant passive healing."):
+	player_node.set("health", max_hp - 12.0)
+	for i in 10:
+		game.call("_process", 0.25)
+	if not _check(float(player_node.get("health")) == max_hp and relay_marker.get_node("ChargeText").text == "LINK ONLINE" and relay_status.text.contains("+12 HP RESTORED"), "The relay should report actual received HP, not the maximum repair."):
+		return
+	player_node.set("health", max_hp - 40.0)
+	game.call("_process", 2.5)
+	if not _check(float(player_node.get("health")) == max_hp - 40.0 and relay_status.text.contains("RELAY 01   ONLINE") and not relay_status.text.contains("RESTORED"), "The completion notice should expire without granting a second repair."):
 		return
 	player_node.call("apply_field_repair", 1000.0)
 	if not _check(float(player_node.get("health")) == max_hp, "Field repair must never exceed maximum health."):

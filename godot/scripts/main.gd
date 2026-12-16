@@ -19,6 +19,7 @@ const RELAY_LINK_MARKER: PackedScene = preload("res://assets/environment/relay_l
 
 const ARRIVAL_CUE_SECONDS: float = 3.2
 const WAVE_CUE_SECONDS: float = 1.8
+const RELAY_RESULT_SECONDS: float = 2.4
 
 var _player: CharacterBody3D
 var _target: StaticBody3D
@@ -29,6 +30,8 @@ var _mobile_controls: ArenaZeroMobileControls
 var _cue_label: Label
 var _has_game_focus: bool = true
 var _relay_link := RelayLinkScript.new()
+var _relay_result_remaining: float = 0.0
+var _relay_restored_hp: int = 0
 var _relay_zone: Node3D
 var _relay_zone_label: Label3D
 var _navigation_grid: Dictionary = {}
@@ -78,6 +81,7 @@ func _notification(what: int) -> void:
 		return
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_has_game_focus = false
+		_relay_result_remaining = 0.0
 		_encounter_cues.set_focused(false)
 		if _player != null and _relay_zone != null:
 			_update_relay_link(0.0)
@@ -126,6 +130,7 @@ func _process(delta: float) -> void:
 				_player.set_physics_process(false)
 			_respawn_remaining = -1.0
 
+	_relay_result_remaining = maxf(0.0, _relay_result_remaining - delta)
 	_update_relay_link(delta)
 
 	var player_health: int = int(_player.get("health"))
@@ -163,7 +168,13 @@ func _process(delta: float) -> void:
 		target_health
 	]
 	if _wave_number >= 2:
-		var objective_line: String = "ONLINE" if _relay_link.completed else ("SYNC %02d%%" % _relay_link.percent() if _relay_link.charge > 0.0 else "HOLD NORTH RING [+25 HP]")
+		var objective_line: String = "NORTH RING // UP TO +25 HP"
+		if _relay_link.completed:
+			objective_line = "+%d HP RESTORED" % _relay_restored_hp if _relay_result_remaining > 0.0 else "ONLINE"
+		elif _relay_link.charge > 0.0:
+			objective_line = "SYNC %02d%%" % _relay_link.percent()
+		elif float(_player.get("health")) >= float(_player.call("get_max_health")):
+			objective_line = "READY WHEN DAMAGED"
 		status_text += "\nRELAY 01   " + objective_line
 	if status_text != _status_label.text:
 		_status_label.text = status_text
@@ -171,12 +182,21 @@ func _process(delta: float) -> void:
 
 
 func _update_relay_link(delta: float) -> void:
-	var eligible: bool = _has_game_focus and _wave_number >= 2 and not _upgrade_selection_active and _intermission_remaining < 0.0 and not _alive_enemies.is_empty() and float(_player.get("health")) > 0.0
+	var health_before: float = float(_player.get("health"))
+	var full_health: bool = health_before >= float(_player.call("get_max_health"))
+	var eligible: bool = _has_game_focus and _wave_number >= 2 and not _upgrade_selection_active and _intermission_remaining < 0.0 and not _alive_enemies.is_empty() and health_before > 0.0 and not full_health
 	_relay_zone.visible = _wave_number >= 2
 	var offset: Vector3 = _player.global_position - _relay_zone.global_position
 	if _relay_link.step(delta, eligible, offset):
 		_player.call("apply_field_repair", RelayLinkScript.REPAIR_HP)
-	var mark: String = "LINK ONLINE" if _relay_link.completed else ("SYNC  %02d%%" % _relay_link.percent() if _relay_link.charge > 0.0 else "RELAY LINK  //  HOLD")
+		# Match the integer VITALS readout rather than claim a flat 25 HP.
+		_relay_restored_hp = int(float(_player.get("health"))) - int(health_before)
+		_relay_result_remaining = RELAY_RESULT_SECONDS
+	var mark: String = "RELAY LINK  //  STANDBY" if full_health else "RELAY LINK  //  HOLD"
+	if _relay_link.completed:
+		mark = "LINK ONLINE"
+	elif _relay_link.charge > 0.0:
+		mark = "SYNC  %02d%%" % _relay_link.percent()
 	if mark != _relay_zone_label.text:
 		_relay_zone_label.text = mark
 
