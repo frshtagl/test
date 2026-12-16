@@ -18,6 +18,22 @@ const EncounterCuesScript = preload("res://scripts/encounter_cues.gd")
 const RelayLinkScript = preload("res://scripts/relay_link.gd")
 const RELAY_LINK_MARKER: PackedScene = preload("res://assets/environment/relay_link_marker.tscn")
 
+const SPLIT_WAVE: int = 3
+const RELAY_RESERVE_COUNT: int = 2
+const RESERVE_ARRIVAL_SECONDS: float = 2.0
+const WAVE_SPAWN_POINTS: Array[Vector3] = [
+	Vector3(-13.0, 0.0, -12.0),
+	Vector3(13.0, 0.0, -12.0),
+	Vector3(-13.0, 0.0, 1.0),
+	Vector3(13.0, 0.0, 1.0),
+	Vector3(-8.0, 0.0, -13.0),
+	Vector3(8.0, 0.0, -13.0),
+	Vector3(-13.0, 0.0, -7.0),
+	Vector3(13.0, 0.0, -7.0),
+	Vector3(-5.0, 0.0, 13.0),
+	Vector3(5.0, 0.0, 13.0)
+]
+
 const ARRIVAL_CUE_SECONDS: float = 3.2
 const WAVE_CUE_SECONDS: float = 1.8
 const RELAY_RESULT_SECONDS: float = 2.4
@@ -41,6 +57,10 @@ var _alive_enemies: Array[Node] = []
 var _wave_number: int = 1
 var _eliminations: int = 0
 var _intermission_remaining: float = -1.0
+var _reserve_types: Array[String] = []
+var _reserve_first_index: int = 0
+var _reserve_remaining: float = -1.0
+var _reserve_notice_remaining: float = 0.0
 var _wave_cue_remaining: float = 0.0
 var _respawn_remaining: float = -1.0
 var _upgrade_selection_active: bool = false
@@ -130,6 +150,7 @@ func _process(delta: float) -> void:
 		return
 
 	_wave_cue_remaining = maxf(0.0, _wave_cue_remaining - delta)
+	_tick_wave_reserve(delta)
 
 	if not _upgrade_selection_active and _alive_enemies.is_empty() and _intermission_remaining >= 0.0:
 		_intermission_remaining = maxf(0.0, _intermission_remaining - delta)
@@ -228,7 +249,9 @@ func _refresh_wave_hud() -> void:
 		_wave_cue_remaining,
 		_upgrade_selection_active,
 		_intermission_remaining if _alive_enemies.is_empty() else -1.0,
-		_respawn_remaining
+		_respawn_remaining,
+		_reserve_remaining,
+		_reserve_notice_remaining
 	)
 	if caption != _wave_label.text:
 		_wave_label.text = caption
@@ -394,25 +417,63 @@ func _spawn_wave() -> void:
 	for _i in range(extra_heavies):
 		enemy_types.append("heavy")
 
-	var spawn_points: Array[Vector3] = [
-		Vector3(-13.0, 0.0, -12.0),
-		Vector3(13.0, 0.0, -12.0),
-		Vector3(-13.0, 0.0, 1.0),
-		Vector3(13.0, 0.0, 1.0),
-		Vector3(-8.0, 0.0, -13.0),
-		Vector3(8.0, 0.0, -13.0),
-		Vector3(-13.0, 0.0, -7.0),
-		Vector3(13.0, 0.0, -7.0),
-		Vector3(-5.0, 0.0, 13.0),
-		Vector3(5.0, 0.0, 13.0)
-	]
-	for index in range(enemy_types.size()):
-		var assignment: Dictionary = SquadTacticsScript.create_squad_assignment(enemy_types[index], index + 1, _wave_number, 4)
-		var spawn_position: Vector3 = spawn_points[index % spawn_points.size()]
-		_create_enemy(enemy_types[index], spawn_position, assignment, index + 1)
+
+	_reserve_types.clear()
+	_reserve_remaining = -1.0
+	_reserve_notice_remaining = 0.0
+	_reserve_first_index = enemy_types.size()
+	if _wave_number == SPLIT_WAVE:
+		_reserve_first_index -= RELAY_RESERVE_COUNT
+		_reserve_types = enemy_types.slice(_reserve_first_index)
+	for index in range(_reserve_first_index):
+		_deploy_wave_enemy(enemy_types[index], index)
 	_wave_cue_remaining = ARRIVAL_CUE_SECONDS if _wave_number == 1 else WAVE_CUE_SECONDS
 	_refresh_wave_hud()
 	_encounter_cues.play_event(_wave_number, false)
+
+
+func _deploy_wave_enemy(enemy_type: String, index: int, is_reserve: bool = false) -> void:
+	var sequence: int = index + 1
+	var assignment: Dictionary = SquadTacticsScript.create_squad_assignment(enemy_type, sequence, _wave_number, 4)
+	var spawn_position: Vector3 = WAVE_SPAWN_POINTS[index % WAVE_SPAWN_POINTS.size()]
+	if is_reserve:
+		spawn_position = _reserve_spawn_position(index)
+	_create_enemy(enemy_type, spawn_position, assignment, sequence)
+
+
+func _reserve_spawn_position(index: int) -> Vector3:
+	var fallback: Vector3 = WAVE_SPAWN_POINTS[index % WAVE_SPAWN_POINTS.size()]
+	for offset in range(WAVE_SPAWN_POINTS.size()):
+		var candidate: Vector3 = WAVE_SPAWN_POINTS[(index + offset) % WAVE_SPAWN_POINTS.size()]
+		var flat_candidate := Vector2(candidate.x, candidate.z)
+		if not TacticalAIScript.is_walkable_position(_navigation_grid, flat_candidate):
+			continue
+		var player_position: Vector3 = _player.global_position
+		if flat_candidate.distance_squared_to(Vector2(player_position.x, player_position.z)) < 16.0:
+			continue
+		var clear: bool = true
+		for enemy in _alive_enemies:
+			var enemy_position: Vector3 = enemy.global_position
+			if flat_candidate.distance_squared_to(Vector2(enemy_position.x, enemy_position.z)) < 4.0:
+				clear = false
+				break
+		if clear:
+			return candidate
+	return fallback
+
+
+func _tick_wave_reserve(delta: float) -> void:
+	_reserve_notice_remaining = maxf(0.0, _reserve_notice_remaining - delta)
+	if _reserve_remaining < 0.0:
+		return
+	_reserve_remaining = maxf(0.0, _reserve_remaining - delta)
+	if _reserve_remaining > 0.0:
+		return
+	_reserve_remaining = -1.0
+	for i in range(_reserve_types.size()):
+		_deploy_wave_enemy(_reserve_types[i], _reserve_first_index + i, true)
+	_reserve_types.clear()
+	_reserve_notice_remaining = 1.6
 
 
 func _create_enemy(enemy_type: String, spawn_position: Vector3, assignment: Dictionary, sequence: int) -> void:
@@ -437,6 +498,10 @@ func _create_enemy(enemy_type: String, spawn_position: Vector3, assignment: Dict
 func _on_enemy_died(enemy: Node) -> void:
 	_eliminations += 1
 	_alive_enemies.erase(enemy)
+	if not _reserve_types.is_empty():
+		if _reserve_remaining < 0.0 and _alive_enemies.size() <= 2:
+			_reserve_remaining = RESERVE_ARRIVAL_SECONDS
+		return
 	if _alive_enemies.is_empty():
 		_show_upgrade_selection()
 

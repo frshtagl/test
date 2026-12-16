@@ -649,9 +649,49 @@ func _run_tests() -> void:
 	if not _check(ResourceLoader.exists("res://assets/icons/arena_zero_icon.svg"), "Application icon asset is missing."):
 		return
 
+	var wave_two: Array = game.get("_alive_enemies").duplicate()
+	for hostile in wave_two:
+		hostile.call("take_damage", 1000.0, "torso", 1.0)
+	await process_frame
+	var next_upgrade: Button = upgrade_container.get_child(0)
+	next_upgrade.pressed.emit()
+	game.call("_process", 3.2)
+	var wave_three: Array = game.get("_alive_enemies").duplicate()
+	if not _check(game.get("_wave_number") == 3 and wave_three.size() == 5 and game.get("_reserve_types").size() == 2, "Wave three should stage its seven existing enemies in two groups."):
+		return
+	for i in range(2):
+		wave_three[i].call("take_damage", 1000.0, "torso", 1.0)
+	if not _check(float(game.get("_reserve_remaining")) < 0.0, "The reserve countdown should not start while three opening robots remain."):
+		return
+	wave_three[2].call("take_damage", 1000.0, "torso", 1.0)
+	if not _check(is_equal_approx(float(game.get("_reserve_remaining")), 2.0), "Two opening robots remaining should arm the reserve countdown."):
+		return
+	for i in range(3, 5):
+		wave_three[i].call("take_damage", 1000.0, "torso", 1.0)
+	game.call("_process", 0.0)
+	if not _check(not upgrade_overlay.visible and wave_status.text.contains("REINFORCEMENTS IN 02s"), "Defeating the first group must not finish a wave with reserves pending."):
+		return
+	game.call("_process", 1.0)
+	if not _check(game.get("_alive_enemies").is_empty(), "Reserves should wait out the countdown."):
+		return
+	player_node.set("global_position", Vector3(8.0, 0.0, -13.0))
+	game.call("_process", 1.0)
+	var reserve_enemies: Array = game.get("_alive_enemies").duplicate()
+	if not _check(reserve_enemies.size() == 2 and wave_status.text.contains("REINFORCEMENTS ARRIVED"), "Exactly two reserves should appear when the countdown finishes."):
+		return
+	for hostile in reserve_enemies:
+		var position: Vector3 = hostile.global_position
+		if not _check(position.distance_to(player_node.global_position) >= 4.0 and TacticalAIScript.is_walkable_position(relay_grid, Vector2(position.x, position.z)), "A reinforcement must use a walkable point clear of the player's position when available."):
+			return
+	game.call("_process", 2.0)
+	if not _check(game.get("_alive_enemies").size() == 2 and not wave_status.text.contains("REINFORCEMENTS"), "The reserve group must not spawn twice and its notice should expire."):
+		return
+	for hostile in reserve_enemies:
+		hostile.call("take_damage", 1000.0, "torso", 1.0)
+	if not _check(upgrade_overlay.visible, "Defeating both groups must open the usual upgrade menu."):
+		return
 	current_scene = game
 	game.call("_set_cues_muted", true)
-	game.call("_show_upgrade_selection")
 	restart_confirmation.get_node("ConfirmRestart").pressed.emit()
 	if not _check(not bool(game.get("_restart_queued")), "Restart must refuse unarmed confirmation."):
 		return
@@ -672,6 +712,6 @@ func _run_tests() -> void:
 		return
 	redeploy.queue_free()
 	# Let the audio driver retire stopped streams before shutting down the test process.
-	await create_timer(0.12).timeout
+	await create_timer(0.45).timeout
 	print("ARENA ZERO Godot headless smoke tests passed.")
 	quit(0)

@@ -93,3 +93,10 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - `relay_console_display.gd` only presents state. The existing zone, repair limit, damage rules and HUD results remain authoritative. There is no new interaction or frame-by-frame animation when state is unchanged.
 - Godot 4.8 editor import and headless smoke checks verified locked and full-health states, live 50% fill, leaving the ring, and used state at full health. Legacy browser smoke and diff checks passed. Readability in motion, Android visuals, and new APK export were not validated in this pass.
 - Next: add a more substantial encounter or scene increment, keeping the first test APK snapshot separate from later branch commits.
+
+### 12 — Two-stage third wave
+
+- Wave three keeps its seven existing robots and role mix, but starts with five. When two or fewer opening robots remain, a two-second warning announces the reserve Scout and Gunner. The reserve group enters once and the normal upgrade opens only after both groups are defeated. Other waves retain their normal composition and flow.
+- The reserve placement prefers existing walkable points clear of the player and active robots, checking them in deterministic order. There is no added AI, weapon behavior, objective reward or arena collision. HUD warning and arrival lines use the existing label and preserve priority for redeploy and upgrades.
+- Official Godot 4.8 headless suite exercises the real wave-three transition, trigger threshold, immediate first-group clear, warning and expiration, reserve positions, one-time spawn and final upgrade. Also checked browser smoke and diff hygiene. No new APK, device balance or pacing assessment.
+- Next: consider a visual cue at reserve entry points or an optional distinct arena beat, after checking the existing wave three behavior on a rendered client if one becomes available.

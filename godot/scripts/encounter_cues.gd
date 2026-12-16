@@ -41,6 +41,9 @@ func play_event(wave: int, is_upgrade: bool) -> bool:
 	_last_event = event_id
 	if muted or not has_focus:
 		return false
+	# Retire the previous short cue before replacing its stream.
+	if playing:
+		stop()
 	stream = _upgrade_sound if is_upgrade else _wave_sound
 	play()
 	return true
