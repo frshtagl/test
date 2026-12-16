@@ -174,3 +174,8 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - The live Gunner now has an original 15-piece body: bronze slab shoulders, a low wedge helmet with paired amber optics, dark chest plate and reinforced boots. It shares the Scout's original chamfer mesh resource, but not the Scout's shape or gait. The Gunner's cassette pack, telegraph and existing game rules stay in place; Heavy is still a blockout.
 - Clean Godot 4.8 import and gameplay smoke, legacy browser smoke and diff checks passed. Integrated checks verify the fixed mesh count, shared optics, absence of lights and bodies, and that the helmet matches the original targeting center without resizing the movement capsule. The check caught a 4 mm helmet offset, corrected before publishing.
 - No new animation, in-game lighting review, APK or physical device test. Next: judge Gunner versus Scout and Heavy together under identical review lighting and decide if the new Gunner shape reads clearly without relying on colour.
+
+### 25 — Matched robot lineup
+
+- Exported the live wave-one Scout, Gunner and Heavy visual trees at their relative runtime scale and inspected the [neutral studio lineup](art/ROBOT_ROLE_LINEUP.md). Blender verified 59 mesh nodes across the actual three subtrees; no substitutions. Scout and Gunner read as distinct forms. Heavy's round blockout hides the middle of its visor and is the next body to replace.
+- Godot 4.8 import, static export and gameplay smoke, browser smoke and diff checks passed. This commit changes only review tooling and evidence. No gameplay capture, phone test or APK export.
