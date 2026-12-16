@@ -14,6 +14,8 @@ const ThreatAwarenessScript = preload("res://scripts/threat_awareness.gd")
 const UpgradeSystemScript = preload("res://scripts/upgrade_system.gd")
 const WaveReadoutScript = preload("res://scripts/wave_readout.gd")
 const EncounterCuesScript = preload("res://scripts/encounter_cues.gd")
+const RelayLinkScript = preload("res://scripts/relay_link.gd")
+const RELAY_LINK_MARKER: PackedScene = preload("res://assets/environment/relay_link_marker.tscn")
 
 const ARRIVAL_CUE_SECONDS: float = 3.2
 const WAVE_CUE_SECONDS: float = 1.8
@@ -25,6 +27,10 @@ var _wave_label: Label
 var _encounter_cues: EncounterCuesScript
 var _mobile_controls: ArenaZeroMobileControls
 var _cue_label: Label
+var _has_game_focus: bool = true
+var _relay_link := RelayLinkScript.new()
+var _relay_zone: Node3D
+var _relay_zone_label: Label3D
 var _navigation_grid: Dictionary = {}
 var _alive_enemies: Array[Node] = []
 var _wave_number: int = 1
@@ -71,8 +77,12 @@ func _notification(what: int) -> void:
 	if _encounter_cues == null:
 		return
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_has_game_focus = false
 		_encounter_cues.set_focused(false)
+		if _player != null and _relay_zone != null:
+			_update_relay_link(0.0)
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_has_game_focus = true
 		_encounter_cues.set_focused(true)
 
 
@@ -116,6 +126,8 @@ func _process(delta: float) -> void:
 				_player.set_physics_process(false)
 			_respawn_remaining = -1.0
 
+	_update_relay_link(delta)
+
 	var player_health: int = int(_player.get("health"))
 	var stamina: int = int(_player.call("get_stamina"))
 	var weapon_status: String = str(_player.call("get_weapon_status"))
@@ -140,7 +152,7 @@ func _process(delta: float) -> void:
 			str(primary_threat["kind"]),
 			float(primary_threat["distance"])
 		]
-	_status_label.text = "VITALS   %03d HP     %03d STA\nMODE   %s\n%s\nTHREAT   %s\nHOSTILES   %02d     ELIMINATED   %03d\nTRAINING DRONE   %03d HP" % [
+	var status_text: String = "VITALS   %03d HP     %03d STA\nMODE   %s\n%s\nTHREAT   %s\nHOSTILES   %02d     ELIMINATED   %03d\nTRAINING DRONE   %03d HP" % [
 		player_health,
 		stamina,
 		movement_status,
@@ -150,7 +162,23 @@ func _process(delta: float) -> void:
 		_eliminations,
 		target_health
 	]
+	if _wave_number >= 2:
+		var objective_line: String = "ONLINE" if _relay_link.completed else ("SYNC %02d%%" % _relay_link.percent() if _relay_link.charge > 0.0 else "HOLD NORTH RING [+25 HP]")
+		status_text += "\nRELAY 01   " + objective_line
+	if status_text != _status_label.text:
+		_status_label.text = status_text
 	_refresh_wave_hud()
+
+
+func _update_relay_link(delta: float) -> void:
+	var eligible: bool = _has_game_focus and _wave_number >= 2 and not _upgrade_selection_active and _intermission_remaining < 0.0 and not _alive_enemies.is_empty() and float(_player.get("health")) > 0.0
+	_relay_zone.visible = _wave_number >= 2
+	var offset: Vector3 = _player.global_position - _relay_zone.global_position
+	if _relay_link.step(delta, eligible, offset):
+		_player.call("apply_field_repair", RelayLinkScript.REPAIR_HP)
+	var mark: String = "LINK ONLINE" if _relay_link.completed else ("SYNC  %02d%%" % _relay_link.percent() if _relay_link.charge > 0.0 else "RELAY LINK  //  HOLD")
+	if mark != _relay_zone_label.text:
+		_relay_zone_label.text = mark
 
 
 func _refresh_wave_hud() -> void:
@@ -219,6 +247,12 @@ func _build_arena() -> void:
 	relay_console.name = "NorthRelayConsole"
 	relay_console.position = Vector3(4.0, 1.27, -16.34)
 	arena.add_child(relay_console)
+
+	_relay_zone = RELAY_LINK_MARKER.instantiate()
+	_relay_zone.name = "RelayLinkMarker"
+	_relay_zone.position = Vector3(4.0, 0.0, -13.0)
+	arena.add_child(_relay_zone)
+	_relay_zone_label = _relay_zone.get_node("ChargeText") as Label3D
 
 	# The gate is a sealed facade; the existing SouthWall owns all collision.
 	var service_gate: Node3D = SERVICE_GATE.instantiate()

@@ -353,6 +353,11 @@ func get_max_health() -> float:
 	return max_health
 
 
+func apply_field_repair(amount: float) -> void:
+	if health > 0.0 and is_finite(amount) and amount > 0.0:
+		health = minf(max_health, health + amount)
+
+
 func get_weapon_capacity(weapon_id: String) -> int:
 	return int(_weapon_system.capacities.get(weapon_id, 0))
 

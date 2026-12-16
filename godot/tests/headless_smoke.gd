@@ -11,6 +11,7 @@ const ThreatAwarenessScript: Script = preload("res://scripts/threat_awareness.gd
 const UpgradeSystemScript: Script = preload("res://scripts/upgrade_system.gd")
 const WaveReadoutScript: Script = preload("res://scripts/wave_readout.gd")
 const EncounterCuesScript: Script = preload("res://scripts/encounter_cues.gd")
+const RelayLinkScript: Script = preload("res://scripts/relay_link.gd")
 
 
 func _initialize() -> void:
@@ -33,6 +34,23 @@ func _check(condition: bool, message: String) -> bool:
 
 
 func _run_tests() -> void:
+	var link = RelayLinkScript.new()
+	if not _check(not link.step(5.0, true, Vector3.ZERO) and is_equal_approx(link.charge, 0.25), "A long frame must not finish the relay charge."):
+		return
+	if not _check(not link.step(0.25, true, Vector3(0.0, 0.7, 0.0)) and link.charge == 0.0, "Leaving the relay vertically resets progress."):
+		return
+	link.step(0.25, true, Vector3.ZERO)
+	if not _check(not link.step(0.25, true, Vector3(1.51, 0.0, 0.0)) and link.charge == 0.0, "Moving outside the marked radius resets progress."):
+		return
+	link.step(0.25, true, Vector3.ZERO)
+	if not _check(not link.step(0.0, false, Vector3.ZERO) and link.charge == 0.0, "Losing eligibility resets charge without a reward."):
+		return
+	for i in 9:
+		if not _check(not link.step(0.25, true, Vector3.ZERO), "Relay charge must not award before its full duration."):
+			return
+	if not _check(link.step(0.25, true, Vector3.ZERO) and link.percent() == 100 and not link.step(0.25, true, Vector3.ZERO), "Relay charge should finish and emit one reward only."):
+		return
+
 	var incoming_sound: AudioStreamWAV = EncounterCuesScript.build_sound(false)
 	var upgrade_sound: AudioStreamWAV = EncounterCuesScript.build_sound(true)
 	if not _check(incoming_sound.format == AudioStreamWAV.FORMAT_16_BITS and incoming_sound.mix_rate == 24000 and not incoming_sound.stereo, "Encounter cues should use compact mono PCM."):
@@ -392,6 +410,9 @@ func _run_tests() -> void:
 	await process_frame
 
 	var wave_status: Label = game.get_node("HUD/WaveStatus")
+	var relay_marker: Node3D = game.get_node("Arena/RelayLinkMarker")
+	if not _check(not relay_marker.visible and relay_marker.find_children("*", "CollisionObject3D", true, false).is_empty(), "Wave one must leave the relay hidden and non-colliding."):
+		return
 	if not _check(wave_status.text == "RELAY 01  //  HOLD THE BAY" and wave_status.mouse_filter == Control.MOUSE_FILTER_IGNORE, "The arrival cue must be visible without intercepting touch or mouse input."):
 		return
 	game.call("_process", 3.3)
@@ -558,6 +579,23 @@ func _run_tests() -> void:
 	game.call("_process", 1.9)
 	if not _check(wave_status.text == "RELAY 01  //  WAVE 02", "Later incoming cues must expire into the live wave caption."):
 		return
+	var relay_grid: Dictionary = game.get("_navigation_grid")
+	var relay_position: Vector3 = relay_marker.global_position
+	if not _check(relay_marker.visible and TacticalAIScript.is_walkable_position(relay_grid, Vector2(relay_position.x, relay_position.z)), "Wave two must expose a reachable relay."):
+		return
+	var max_hp: float = float(player_node.call("get_max_health"))
+	player_node.set("health", max_hp - 40.0)
+	player_node.set("global_position", relay_position)
+	for i in 10:
+		game.call("_update_relay_link", 0.25)
+	if not _check(float(player_node.get("health")) == max_hp - 15.0 and relay_marker.get_node("ChargeText").text == "LINK ONLINE", "Completing the relay should give one 25 HP repair and mark the link online."):
+		return
+	game.call("_update_relay_link", 0.25)
+	if not _check(float(player_node.get("health")) == max_hp - 15.0, "Staying on the completed relay must not grant passive healing."):
+		return
+	player_node.call("apply_field_repair", 1000.0)
+	if not _check(float(player_node.get("health")) == max_hp, "Field repair must never exceed maximum health."):
+		return
 	if not _check(game.get_node_or_null("HUD") != null, "HUD layer is missing."):
 		return
 	if not _check(game.get_node_or_null("MobileHUD") != null, "Mobile HUD layer is missing."):
@@ -570,6 +608,8 @@ func _run_tests() -> void:
 	var redeploy: Node = MainScene.instantiate()
 	root.add_child(redeploy)
 	var redeploy_wave_status: Label = redeploy.get_node("HUD/WaveStatus")
+	if not _check(not redeploy.get_node("Arena/RelayLinkMarker").visible and not bool(redeploy.get("_relay_link").completed), "A fresh scene must restore the uncharged relay state."):
+		return
 	if not _check(redeploy_wave_status.text == "RELAY 01  //  HOLD THE BAY", "A fresh scene must show the opening cue again."):
 		return
 	redeploy.queue_free()

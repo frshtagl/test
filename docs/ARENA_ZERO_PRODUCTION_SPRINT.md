@@ -52,3 +52,11 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Desktop **M** (non-repeating key press) and Android **CUES ON/OFF** toggle the session's cue audio. The mobile surface owns the control in the existing touch layout; duplicate contacts do not double-toggle. No gameplay timing, sound settings persistence or combat simulation changes.
 - Godot 4.8 headless import and smoke passed, with checks for PCM format, duration and envelope edges, wave wiring, duplicate/muted/unfocused events, and keyboard/touch action routing. Browser smoke and `git diff --check` passed. No claim of audible desktop mix, Android ergonomics, controller support or physical-device focus behavior yet.
 - Next: focus on a meaningful gameplay loop increment with a separate test, such as a replayable Relay objective that uses existing wave and upgrade events; keep the standard survival loop intact.
+
+### 06 — Optional Relay Link objective
+
+- In wave two and later, the marker near the north console offers a 2.5-second optional sync and one repair of up to 25 HP per fresh run. The ring and captions show progress, reward and completion; survival and upgrades work normally if the player ignores it.
+- The renderer-free state resets incomplete progress if the player leaves the radius or height band, is downed, enters intermission, or the app loses focus. A long frame cannot skip the charge. A separate clamped player repair cannot revive a downed player or exceed their current maximum.
+- Original `godot/assets/environment/relay_link_marker.tscn` has a low-segment torus and label, no collision or navigation. Logic is in `godot/scripts/relay_link.gd` and the existing arena/controller; no new input binding.
+- Godot 4.8 clean headless import and gameplay smoke passed, including early availability, walkable marker, uninterrupted charge, reset conditions, reward capped and consumed once, and fresh scene reset. Legacy browser smoke and `git diff --check` passed. Visual readability, combat balance and native touch remain unverified.
+- Next: verify the scene and control layouts where possible; improve completion feedback without adding a modal, and consider a real run-restart affordance with tests before adding more progression.

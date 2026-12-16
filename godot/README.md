@@ -50,6 +50,10 @@ The current project is a playable graybox combat sandbox: a modular industrial a
 - Destroyed cover loses collision and is removed from the live navigation grid.
 - Industrial panels, overhead trusses, emissive lighting, fog and glow.
 
+## Optional Relay Link objective
+
+From wave two onward, stand in the marked ring by the north console for 2.5 seconds to restore up to 25 HP once per run. Stepping out or being downed resets an unfinished sync. It is optional and does not gate wave progression.
+
 ## Controls
 
 Desktop:
