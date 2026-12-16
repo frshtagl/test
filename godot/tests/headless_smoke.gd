@@ -382,6 +382,13 @@ func _run_tests() -> void:
 		return
 	if not _check(relay_landmark.find_children("*", "CollisionObject3D", true, false).is_empty() and not relay_landmark.is_in_group("arena_navigation_obstacles"), "Relay Bay's landmark must be visual-only."):
 		return
+	var relay_console := game.get_node_or_null("Arena/NorthRelayConsole") as Node3D
+	if not _check(relay_console != null and relay_console.get_node_or_null("StatusText") is Label3D, "Relay Bay should have the console and a readable world-space label node."):
+		return
+	if not _check(is_equal_approx(relay_landmark.position.x, relay_console.position.x) and relay_console.position.y < relay_landmark.position.y, "The console must sit under the Relay 01 landmark."):
+		return
+	if not _check(relay_console.find_children("*", "CollisionObject3D", true, false).is_empty() and not relay_console.is_in_group("arena_navigation_obstacles"), "The console must not introduce collision or navigation blockers."):
+		return
 	var service_gate := game.get_node_or_null("Arena/SouthServiceGate") as Node3D
 	if not _check(service_gate != null and service_gate.get_node_or_null("GateLabel") is Label3D, "South service gate should load its label and visual shell."):
 		return

@@ -4,6 +4,7 @@ const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const MOBILE_HUD_SCENE: PackedScene = preload("res://scenes/mobile_hud.tscn")
 const RELAY_BAY_SIGN: PackedScene = preload("res://assets/environment/relay_bay_sign.tscn")
 const SERVICE_GATE: PackedScene = preload("res://assets/environment/service_gate.tscn")
+const RELAY_CONSOLE: PackedScene = preload("res://assets/environment/relay_console.tscn")
 const TARGET_SCRIPT: Script = preload("res://scripts/training_target.gd")
 const ENEMY_SCRIPT: Script = preload("res://scripts/enemy_controller.gd")
 const COVER_SCRIPT: Script = preload("res://scripts/cover_system.gd")
@@ -176,6 +177,12 @@ func _build_arena() -> void:
 	relay_bay_sign.name = "RelayBayLandmark"
 	relay_bay_sign.position = Vector3(4.0, 2.64, -16.37)
 	arena.add_child(relay_bay_sign)
+
+	# A wall console marks the command bay without creating a new interaction.
+	var relay_console: Node3D = RELAY_CONSOLE.instantiate()
+	relay_console.name = "NorthRelayConsole"
+	relay_console.position = Vector3(4.0, 1.27, -16.34)
+	arena.add_child(relay_console)
 
 	# The gate is a sealed facade; the existing SouthWall owns all collision.
 	var service_gate: Node3D = SERVICE_GATE.instantiate()

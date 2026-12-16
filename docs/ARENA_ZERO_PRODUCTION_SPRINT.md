@@ -38,3 +38,10 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - `godot/scripts/wave_readout.gd` is presentation only: one existing passive label, no overlay, no camera control, no new input handlers and no change to spawn, movement, weapon or upgrade timing.
 - Official Godot 4.8 headless import and gameplay suite passed. Integrated checks cover fresh scene and replay, arrival expiry, upgrade priority, countdown, wave-two cue and expiry, plus non-intercepting input and a respawn-message priority check. Browser smoke and `git diff --check` passed. No rendered layout, touch or device test.
 - Next: check the integrated arrival in a rendered desktop session, if available. Then build a second environmental cue at the bay's command end or add a focused accessibility/feedback improvement supported by that check.
+
+### 04 — Command-bay prop and rendered-check attempt
+
+- Built and installed `godot/assets/environment/relay_console.tscn` beneath the north-wall sign. The recessed display and quiet status lamps pair with the south service facade as a second room landmark. Original Godot scene, no external model or texture. Decorative status only; no input prompt, collision or navigation.
+- Godot 4.8 headless import and native gameplay suite, legacy browser smoke and `git diff --check` passed. The new test verifies scene and label instantiation, alignment under Relay 01 and absence of collision/navigation blockers.
+- Render gate still open: the cloud X server could not open its local sockets. Headless Movie Maker used the dummy texture backend and could not capture a frame. No screenshot, device or layout claims were made; normal headless tests passed separately.
+- Next: add an original short non-verbal wave/upgrade cue and a mute/quiet path without changing combat timing, then verify replay, focus and absence of duplicate cues. Continue visual polish once a real renderer is available.
