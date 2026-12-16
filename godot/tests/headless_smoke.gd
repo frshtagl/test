@@ -367,6 +367,11 @@ func _run_tests() -> void:
 
 	if not _check(game.get_node_or_null("Arena") != null, "Arena node is missing."):
 		return
+	var relay_landmark := game.get_node_or_null("Arena/RelayBayLandmark") as Node3D
+	if not _check(relay_landmark != null and relay_landmark.get_node_or_null("Title") is Label3D, "Relay Bay's wall landmark and label should load in the arena."):
+		return
+	if not _check(relay_landmark.find_children("*", "CollisionObject3D", true, false).is_empty() and not relay_landmark.is_in_group("arena_navigation_obstacles"), "Relay Bay's landmark must be visual-only."):
+		return
 	if not _check(game.get_node_or_null("Player") != null, "Player node is missing."):
 		return
 	if not _check(game.get_node_or_null("Player/Camera3D") != null, "First-person camera is missing."):

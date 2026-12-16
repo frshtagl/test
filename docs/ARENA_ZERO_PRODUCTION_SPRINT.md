@@ -1,0 +1,26 @@
+# Arena Zero production sprint: Relay 01
+
+**Baseline:** `feature/arena-zero-godot-android` at `1c37caf840e761e5b0bf66c28902aa9d0e56350e`. This is the newer native branch, not the Three.js 2.1 branch. Continue with Godot 4.8, GDScript, landscape Android and desktop mouse/keyboard verification. Keep the browser edition, VTK pipeline, existing PRs and release settings intact.
+
+## Target
+
+One polished FPS slice with a recognizable location and understandable progression, not a full AAA release. **Relay 01** is an industrial communications bay. The player enters on the south side, identifies the relay landmark across the room, survives readable robot waves, and uses between-wave modules to adjust how the run plays. Preserve existing controls, navigation, wave upgrades, and the ability to redeploy. Steel and graphite carry the environment; cyan marks usable spaces and amber marks structural edges. Keep the existing enemy warning colors and don't hide robots behind glow or darkness.
+
+## Work order and exit checks
+
+1. **Baseline and art anchor.** Verify native scene import and smoke suite. Add the first original, reusable environmental asset without adding gameplay collision.
+2. **Environment and staging.** Build a consistent modular bay kit (wall trim, service jamb, command console) and a composed approach/reveal. Use few material families, local geometry and separate colliders. Preserve walkable width, spawn clearance, cover and navigation. Confirm the bay remains understandable without reading decorative text.
+3. **Encounter readability and progression.** Improve arrival and wave cues, role recognition, intermission choices and meaningful run progression. Keep state deterministic and provide a replay/reset test. Make one change at a time; only add an interaction that can be tested through the actual scene.
+4. **Feedback and production art.** Then add original sci-fi audio/FX and high-value visual refinements with usable desktop and landscape touch feedback. For GLB assets, preserve source, provenance, scale, materials and named attachment points. Don't call an unrigged blockout final.
+5. **Verification and handoff.** Repeat pinned headless tests plus fresh-game, transition, active combat and respawn tests in the native project. Verify desktop and Android layouts on actual renderers when possible. Record what ran, what didn't, and an evidence link or exact commit. No device FPS claims without a device and measured results.
+
+Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt to actual findings; close with a recap, not a last-minute change. Keep only small fast-forward commits on `agent/arena-zero-production-sprint`. Review with the Git diff; revert one pass with `git revert <sha>`. No merge, deployment or signing changes.
+
+## Progress log
+
+### 01 — Relay Bay landmark and baseline
+
+- Built `godot/assets/environment/relay_bay_sign.tscn`: an original, reusable wall sign with a steel frame, ceramic caps, recessed graphite face, steady cyan indicator and readable location ID. Five shared-resource meshes plus a built-in-font label. No added textures, lights, shadows, navigation blockers or collisions. Asset provenance is recorded in `godot/assets/README.md`.
+- Mounted the landmark on the north wall in the live arena. Added checks that the scene and label instantiate and that the asset adds no collision objects or navigation group.
+- Verification: official Godot 4.8 binary checksum checked. Baseline and changed build passed clean headless editor import and `res://tests/headless_smoke.gd`. Eight legacy browser/VTK regression scripts and `scripts/smoke-check.mjs` passed; `git diff --check` clean. No fresh APK, rendered screenshot, or physical-device playtest was performed.
+- Next: start the modular service entrance in the existing scene, verify floor clearance from the spawn position and keep the current combat layout unchanged until a rendered test can cover it.

@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const MOBILE_HUD_SCENE: PackedScene = preload("res://scenes/mobile_hud.tscn")
+const RELAY_BAY_SIGN: PackedScene = preload("res://assets/environment/relay_bay_sign.tscn")
 const TARGET_SCRIPT: Script = preload("res://scripts/training_target.gd")
 const ENEMY_SCRIPT: Script = preload("res://scripts/enemy_controller.gd")
 const COVER_SCRIPT: Script = preload("res://scripts/cover_system.gd")
@@ -153,6 +154,12 @@ func _build_arena() -> void:
 	var arena := Node3D.new()
 	arena.name = "Arena"
 	add_child(arena)
+
+	# Mount onto the north wall; keep the sightline marker out of collision and pathfinding.
+	var relay_bay_sign: Node3D = RELAY_BAY_SIGN.instantiate()
+	relay_bay_sign.name = "RelayBayLandmark"
+	relay_bay_sign.position = Vector3(4.0, 2.64, -16.37)
+	arena.add_child(relay_bay_sign)
 
 	var floor_material := _make_material(Color(0.055, 0.075, 0.095), 0.76, 0.42)
 	var wall_material := _make_material(Color(0.085, 0.12, 0.16), 0.78, 0.34)

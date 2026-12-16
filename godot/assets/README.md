@@ -44,3 +44,9 @@ The original VTK generator and compressed STL assets remain under the repository
 ## Licensing and provenance
 
 Do not import scraped or unlicensed models, textures, sound effects or music. Record the source, licence, author, modifications and attribution for every third-party asset. Prefer original assets or clearly licensed CC0 / commercial-use assets whose terms permit distribution in a paid Android game.
+
+### Original sprint assets
+
+| Runtime/source file | Provenance | Notes |
+| --- | --- | --- |
+| `environment/relay_bay_sign.tscn` | Original for Arena Zero, authored in Godot scene format; distributed with the repository | Reusable wall-mounted landmark; +Z faces the viewer. Five box meshes and a built-in-font label, shared resources, no imported textures, extra lights, shadows or colliders. |
