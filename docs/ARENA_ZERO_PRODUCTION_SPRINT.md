@@ -157,3 +157,9 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 
 - Exported the actual arena at `d3edd78` and added a reproducible eye-height [east rack render](art/RELAY_01_ENVIRONMENT_PROOF.md#east-service-wall-second-pass). The three amber-edged bays read as a single service prop; the wall still looks sparse, but central cover is the higher-value next art pass.
 - Godot 4.8 import, static export and headless smoke passed, as did browser smoke and whitespace checks. The inspected 880 × 495 Blender image is a mesh study with review lighting. No gameplay files were changed and no APK or phone run was performed.
+
+### 22 — Segmented barricades
+
+- Replaced the plain faces of the four destructible crates with an original kit: recessed steel faces, centre seams, a ceramic top strip, and the original frame with its damage tint. The same five-piece trim scene scales to all four crate sizes.
+- Visuals fit within the unchanged collider and disappear when their parent frame is hidden on destruction. No change to damage, obstacle registration or encounter rules. Godot 4.8 import and live regression tests confirmed fit, intact/critical visibility, disappearance on destruction and removal from navigation. Legacy browser smoke and diff checks passed.
+- No new APK, render or device check. Next: inspect cover in an eye-height render against the original arena proof before adding any more trim.

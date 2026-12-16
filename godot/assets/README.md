@@ -74,3 +74,6 @@ Do not import scraped or unlicensed models, textures, sound effects or music. Re
 
 ### East signal rack
 - `environment/east_signal_rack.tscn`: original editable E-03 wall fixture, +Z front. Three removable-looking cassettes reuse the same box, handle and steady amber lens resources. Fourteen native mesh instances and a built-in label; no external assets, colliders, light nodes, shadows or animation.
+
+### Segmented cover trim
+- `environment/segmented_cover_trim.tscn`: original pattern of four steel face panels and one ceramic top strip. The authored unit-cube pattern scales to each existing barricade collider, shares two mesh resources, and inherits the frame's visibility. No third-party files, physics, shadows or lights.

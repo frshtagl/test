@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Steel"]
+albedo_color = Color(0.25, 0.3, 0.33, 1)
+metallic = 0.43
+roughness = 0.59
+
+[sub_resource type="StandardMaterial3D" id="Ceramic"]
+albedo_color = Color(0.65, 0.47, 0.22, 1)
+metallic = 0.15
+roughness = 0.69
+
+[sub_resource type="BoxMesh" id="Panel"]
+material = SubResource("Steel")
+size = Vector3(0.395, 0.61, 0.075)
+
+[sub_resource type="BoxMesh" id="Cap"]
+material = SubResource("Ceramic")
+size = Vector3(0.79, 0.07, 0.28)
+
+[node name="SegmentedCoverTrim" type="Node3D"]
+
+[node name="NorthLeftPanel" type="MeshInstance3D" parent="."]
+position = Vector3(-0.225, -0.02, -0.4625)
+cast_shadow = 0
+mesh = SubResource("Panel")
+
+[node name="NorthRightPanel" type="MeshInstance3D" parent="."]
+position = Vector3(0.225, -0.02, -0.4625)
+cast_shadow = 0
+mesh = SubResource("Panel")
+
+[node name="SouthLeftPanel" type="MeshInstance3D" parent="."]
+position = Vector3(-0.225, -0.02, 0.4625)
+cast_shadow = 0
+mesh = SubResource("Panel")
+
+[node name="SouthRightPanel" type="MeshInstance3D" parent="."]
+position = Vector3(0.225, -0.02, 0.4625)
+cast_shadow = 0
+mesh = SubResource("Panel")
+
+[node name="ReinforcedTop" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.465, 0)
+cast_shadow = 0
+mesh = SubResource("Cap")

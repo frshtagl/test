@@ -646,10 +646,27 @@ func _run_tests() -> void:
 	player_node.call("apply_damage", 50.0)
 	if not _check(float(player_node.get("health")) == 120.0, "Spawn protection should prevent immediate repeat damage."):
 		return
+	for barricade_name: String in ["CoverLeft", "CoverRight", "CoverNorthWest", "CoverNorthEast"]:
+		var barricade := game.get_node("Arena/" + barricade_name) as StaticBody3D
+		var hull := barricade.get_child(0) as MeshInstance3D
+		var trim := hull.get_node_or_null("SegmentedCoverTrim") as Node3D
+		var shape := (barricade.get_child(1) as CollisionShape3D).shape as BoxShape3D
+		var physics_bounds := AABB(-shape.size * 0.5, shape.size).grow(0.001)
+		if not _check(trim != null and trim.get_child_count() == 5 and trim.find_children("*", "CollisionObject3D", true, false).is_empty(), "Every barricade must use the same five-part visual kit without colliders."):
+			return
+		for panel: MeshInstance3D in trim.get_children():
+			var scaled_bounds: AABB = trim.transform * panel.transform * panel.get_aabb()
+			if not _check(physics_bounds.encloses(scaled_bounds) and panel.is_visible_in_tree(), "Intact trim should be visible and fit entirely within the original collider."):
+				return
 	var cover_node: Node = game.get_node("Arena/CoverLeft")
+	var cover_trim := cover_node.get_child(0).get_node("SegmentedCoverTrim") as Node3D
 	var navigation_count_before: int = game.get_tree().get_nodes_in_group("arena_navigation_obstacles").size()
 	cover_node.call("take_cover_damage", "precision", 105.0)
+	if not _check(cover_node.get("stage") == "critical" and cover_trim.is_visible_in_tree(), "The trim should persist while its frame displays critical damage."):
+		return
 	cover_node.call("take_cover_damage", "precision", 105.0)
+	if not _check(not cover_trim.is_visible_in_tree(), "The trim must disappear along with the destroyed frame."):
+		return
 	if not _check(bool(cover_node.get("destroyed")), "Precision impacts should destroy a live arena barricade."):
 		return
 	if not _check(not cover_node.is_in_group("arena_navigation_obstacles"), "Destroyed cover must be removed from navigation blockers."):

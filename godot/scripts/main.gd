@@ -8,6 +8,7 @@ const RelayConsoleDisplayScript = preload("res://scripts/relay_console_display.g
 const RELAY_CONSOLE: PackedScene = preload("res://assets/environment/relay_console.tscn")
 const TARGET_SCRIPT: Script = preload("res://scripts/training_target.gd")
 const ENEMY_SCRIPT: Script = preload("res://scripts/enemy_controller.gd")
+const SEGMENTED_COVER_TRIM: PackedScene = preload("res://assets/environment/segmented_cover_trim.tscn")
 const COVER_SCRIPT: Script = preload("res://scripts/cover_system.gd")
 const TacticalAIScript = preload("res://scripts/tactical_ai.gd")
 const SquadTacticsScript = preload("res://scripts/squad_tactics.gd")
@@ -828,6 +829,14 @@ func _add_box(parent: Node3D, object_name: String, box_position: Vector3, dimens
 	mesh_instance.mesh = box_mesh
 	mesh_instance.material_override = material
 	body.add_child(mesh_instance)
+
+	if is_cover:
+		# Keep the frame and its damage tint; sink the shell slightly into the trim.
+		# The trim inherits the shell's visibility and never changes physics bounds.
+		box_mesh.size = dimensions * Vector3(1.0, 0.96, 0.90)
+		var trim := SEGMENTED_COVER_TRIM.instantiate() as Node3D
+		trim.scale = dimensions
+		mesh_instance.add_child(trim)
 
 	if with_collision:
 		var collision := CollisionShape3D.new()
