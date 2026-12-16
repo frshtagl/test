@@ -1,0 +1,146 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/robots/scout_chamfer.obj" id="Chamfer"]
+
+[sub_resource type="StandardMaterial3D" id="Frame"]
+albedo_color = Color(0.14, 0.16, 0.18, 1)
+metallic = 0.55
+roughness = 0.53
+
+[sub_resource type="StandardMaterial3D" id="Plate"]
+albedo_color = Color(0.36, 0.23, 0.21, 1)
+metallic = 0.45
+roughness = 0.63
+
+[sub_resource type="StandardMaterial3D" id="Gasket"]
+albedo_color = Color(0.065, 0.075, 0.082, 1)
+metallic = 0.25
+roughness = 0.73
+
+[node name="HeavyArmour" type="Node3D"]
+
+[node name="TorsoShell" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.04, 0.015)
+scale = Vector3(0.84, 0.87, 0.61)
+cast_shadow = 0
+material_override = SubResource("Frame")
+mesh = ExtResource("Chamfer")
+
+[node name="BellyPlate" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.09, -0.255)
+scale = Vector3(0.69, 0.35, 0.18)
+cast_shadow = 0
+material_override = SubResource("Plate")
+mesh = ExtResource("Chamfer")
+
+[node name="NeckCollar" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.445, 0.02)
+scale = Vector3(0.39, 0.235, 0.36)
+cast_shadow = 0
+material_override = SubResource("Gasket")
+mesh = ExtResource("Chamfer")
+
+[node name="ShieldHelmet" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.629310345, 0)
+scale = Vector3(0.54, 0.38, 0.35)
+cast_shadow = 0
+material_override = SubResource("Frame")
+mesh = ExtResource("Chamfer")
+
+[node name="FaceGasket" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.632, -0.168)
+scale = Vector3(0.31, 0.265, 0.09)
+cast_shadow = 0
+material_override = SubResource("Gasket")
+mesh = ExtResource("Chamfer")
+
+[node name="VerticalOptic" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.632, -0.216)
+scale = Vector3(0.107, 0.162, 0.035)
+cast_shadow = 0
+material_override = SubResource("Gasket")
+mesh = ExtResource("Chamfer")
+
+[node name="HipBridge" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.395, 0.02)
+scale = Vector3(0.52, 0.25, 0.39)
+cast_shadow = 0
+material_override = SubResource("Frame")
+mesh = ExtResource("Chamfer")
+
+[node name="ChestBrace" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.276, -0.23)
+scale = Vector3(0.68, 0.235, 0.238)
+cast_shadow = 0
+material_override = SubResource("Plate")
+mesh = ExtResource("Chamfer")
+
+[node name="LeftPauldrons" type="MeshInstance3D" parent="."]
+position = Vector3(-0.48, 0.405, 0.015)
+scale = Vector3(0.36, 0.37, 0.57)
+cast_shadow = 0
+material_override = SubResource("Plate")
+mesh = ExtResource("Chamfer")
+
+[node name="LeftOuterRib" type="MeshInstance3D" parent="."]
+position = Vector3(-0.595, 0.386, 0.013)
+scale = Vector3(0.12, 0.275, 0.59)
+cast_shadow = 0
+material_override = SubResource("Frame")
+mesh = ExtResource("Chamfer")
+
+[node name="LeftForearm" type="MeshInstance3D" parent="."]
+position = Vector3(-0.48, 0.065, 0.017)
+scale = Vector3(0.25, 0.37, 0.33)
+cast_shadow = 0
+material_override = SubResource("Frame")
+mesh = ExtResource("Chamfer")
+
+[node name="LeftGreave" type="MeshInstance3D" parent="."]
+position = Vector3(-0.221, -0.594, 0.02)
+scale = Vector3(0.34, 0.413, 0.33)
+cast_shadow = 0
+material_override = SubResource("Plate")
+mesh = ExtResource("Chamfer")
+
+[node name="LeftTread" type="MeshInstance3D" parent="."]
+position = Vector3(-0.221, -0.8, -0.055)
+scale = Vector3(0.36, 0.158, 0.48)
+cast_shadow = 0
+material_override = SubResource("Frame")
+mesh = ExtResource("Chamfer")
+
+[node name="RightPauldrons" type="MeshInstance3D" parent="."]
+position = Vector3(0.48, 0.405, 0.015)
+scale = Vector3(0.36, 0.37, 0.57)
+cast_shadow = 0
+material_override = SubResource("Plate")
+mesh = ExtResource("Chamfer")
+
+[node name="RightOuterRib" type="MeshInstance3D" parent="."]
+position = Vector3(0.595, 0.386, 0.013)
+scale = Vector3(0.12, 0.275, 0.59)
+cast_shadow = 0
+material_override = SubResource("Frame")
+mesh = ExtResource("Chamfer")
+
+[node name="RightForearm" type="MeshInstance3D" parent="."]
+position = Vector3(0.48, 0.065, 0.017)
+scale = Vector3(0.25, 0.37, 0.33)
+cast_shadow = 0
+material_override = SubResource("Frame")
+mesh = ExtResource("Chamfer")
+
+[node name="RightGreave" type="MeshInstance3D" parent="."]
+position = Vector3(0.221, -0.594, 0.02)
+scale = Vector3(0.34, 0.413, 0.33)
+cast_shadow = 0
+material_override = SubResource("Plate")
+mesh = ExtResource("Chamfer")
+
+[node name="RightTread" type="MeshInstance3D" parent="."]
+position = Vector3(0.221, -0.8, -0.055)
+scale = Vector3(0.36, 0.158, 0.48)
+cast_shadow = 0
+material_override = SubResource("Frame")
+mesh = ExtResource("Chamfer")

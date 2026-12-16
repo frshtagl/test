@@ -179,3 +179,9 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 
 - Exported the live wave-one Scout, Gunner and Heavy visual trees at their relative runtime scale and inspected the [neutral studio lineup](art/ROBOT_ROLE_LINEUP.md). Blender verified 59 mesh nodes across the actual three subtrees; no substitutions. Scout and Gunner read as distinct forms. Heavy's round blockout hides the middle of its visor and is the next body to replace.
 - Godot 4.8 import, static export and gameplay smoke, browser smoke and diff checks passed. This commit changes only review tooling and evidence. No gameplay capture, phone test or APK export.
+
+### 26 — Heavy shell and face-cue correction
+
+- Replaced the round Heavy blockout with an original wide 18-piece plate shell. Layered shoulder ribs and broad treads keep the role visibly larger; a vertical red optic sits in front of the shield helmet instead of inside the old sphere. Scout and Gunner remain unchanged.
+- Godot 4.8 import, headless gameplay smoke, legacy browser smoke and diff checks passed. Live tests confirm the optic clears the helmet locally, the helmet stays centred on the original hit zone, and the capsule dimensions and role pack are unchanged.
+- No new animation, render, Android export or phone test. Update the role-lineup renderer for the new Heavy mesh count, preserve the historical image, and compare the updated result under the same lighting.

@@ -80,3 +80,6 @@ Do not import scraped or unlicensed models, textures, sound effects or music. Re
 
 ### Gunner armour
 - `robots/gunner_armour.tscn`: original editable rigid shell with slab shoulders, narrow twin amber optics and reinforced shins. Fifteen mesh nodes reuse the existing original chamfer array mesh plus a common lens and short neck bearing. No external assets, lights, colliders or new animation. The existing role pack and telegraph remain separate.
+
+### Heavy shell
+- `robots/heavy_armour.tscn`: original wide shell with layered shoulder ribs, a shield helmet, a narrow red upright optic and broad treads. Eighteen instances share the generated original chamfer mesh. The existing root scale, pack, capsule, cue timing and hit zones are unchanged; no external assets, lights, shadows or added colliders.

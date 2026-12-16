@@ -7,6 +7,7 @@ const TacticalAIScript = preload("res://scripts/tactical_ai.gd")
 const SquadTacticsScript = preload("res://scripts/squad_tactics.gd")
 
 const ScoutArticulationScript = preload("res://scripts/scout_articulation.gd")
+const HEAVY_ART: PackedScene = preload("res://assets/robots/heavy_armour.tscn")
 const GUNNER_ART: PackedScene = preload("res://assets/robots/gunner_armour.tscn")
 const SCOUT_ART: PackedScene = preload("res://assets/robots/scout_articulated.tscn")
 
@@ -264,34 +265,12 @@ func _build_character() -> void:
 		var shell := gunner_art.get_node("TorsoShell") as MeshInstance3D
 		shell.material_override = _body_material
 	else:
-		var torso := CapsuleMesh.new()
-		torso.radius = 0.35 if archetype != "heavy" else 0.46
-		torso.height = 1.05 if archetype != "heavy" else 1.28
-		_add_mesh(_visual_root, "ArmouredTorso", torso, _body_material, Vector3(0.0, 0.0, 0.0))
-
-		var head := SphereMesh.new()
-		head.radius = 0.245 if archetype != "heavy" else 0.29
-		head.height = head.radius * 2.0
-		_add_mesh(_visual_root, "Helmet", head, dark_material, Vector3(0.0, 0.72, 0.0))
-
-		var visor := BoxMesh.new()
-		visor.size = Vector3(0.34, 0.075, 0.055)
-		_add_mesh(_visual_root, "Visor", visor, _accent_material, Vector3(0.0, 0.75, -0.215))
-
-		var shoulders := BoxMesh.new()
-		shoulders.size = Vector3(0.96, 0.24, 0.42) if archetype != "heavy" else Vector3(1.32, 0.36, 0.62)
-		_add_mesh(_visual_root, "ShoulderArmour", shoulders, dark_material, Vector3(0.0, 0.38, 0.0))
-
-		var chest_core := SphereMesh.new()
-		chest_core.radius = 0.12 if archetype != "heavy" else 0.17
-		chest_core.height = chest_core.radius * 2.0
-		_add_mesh(_visual_root, "PowerCore", chest_core, _accent_material, Vector3(0.0, 0.12, -0.32))
-
-		for side in [-1.0, 1.0]:
-			var leg := CapsuleMesh.new()
-			leg.radius = 0.15 if archetype != "heavy" else 0.21
-			leg.height = 0.72
-			_add_mesh(_visual_root, "Leg_%s" % str(side), leg, dark_material, Vector3(side * 0.2, -0.58, 0.0))
+		var heavy_art := HEAVY_ART.instantiate() as Node3D
+		_visual_root.add_child(heavy_art)
+		var shell := heavy_art.get_node("TorsoShell") as MeshInstance3D
+		shell.material_override = _body_material
+		var heavy_optic := heavy_art.get_node("VerticalOptic") as MeshInstance3D
+		heavy_optic.material_override = _accent_material
 
 	var pack_scene: PackedScene = ROLE_PACKS[archetype]
 	var pack := pack_scene.instantiate() as Node3D

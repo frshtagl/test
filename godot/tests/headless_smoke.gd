@@ -547,7 +547,7 @@ func _run_tests() -> void:
 	var scout_b := game.get_node("SCOUT_W01_02") as Node3D
 	var rig_a := scout_a.get_node_or_null("VisualRoot/ScoutArticulated") as Node3D
 	var rig_b := scout_b.get_node_or_null("VisualRoot/ScoutArticulated") as Node3D
-	if not _check(rig_a != null and rig_b != null and not scout_a.has_node("VisualRoot/ArmouredTorso") and game.has_node("HEAVY_W01_04/VisualRoot/ArmouredTorso"), "Scouts should keep articulation and Heavy should retain its original blockout."):
+	if not _check(rig_a != null and rig_b != null and not scout_a.has_node("VisualRoot/ArmouredTorso"), "Scouts should keep articulation and not regress to the old blockout."):
 		return
 
 	var gunner := game.get_node("GUNNER_W01_03") as Node3D
@@ -562,6 +562,21 @@ func _run_tests() -> void:
 	if not _check(gunner_art.get_child_count() == 15 and lens_l.mesh == lens_r.mesh and lens_l.position.x < 0.0 and lens_r.position.x > 0.0, "Gunner should have a matched pair of front optics within the fixed body-node budget."):
 		return
 	if not _check(helmet.global_position.is_equal_approx(gunner_zones[0]["center"]) and is_equal_approx(gunner_capsule.radius, 0.39) and is_equal_approx(gunner_capsule.height, 1.8), "Gunner helmet must align to the existing head center without changing its movement capsule."):
+		return
+
+	var heavy := game.get_node("HEAVY_W01_04") as Node3D
+	var heavy_art := heavy.get_node_or_null("VisualRoot/HeavyArmour") as Node3D
+	if not _check(heavy_art != null and heavy_art.get_child_count() == 18 and not heavy.has_node("VisualRoot/ArmouredTorso") and heavy_art.find_children("*", "CollisionObject3D", true, false).is_empty() and heavy_art.find_children("*", "Light3D", true, false).is_empty(), "Heavy must mount its own visual-only 18-piece plate shell."):
+		return
+	var heavy_head := heavy_art.get_node("ShieldHelmet") as MeshInstance3D
+	var heavy_optic := heavy_art.get_node("VerticalOptic") as MeshInstance3D
+	var optic_bounds: AABB = heavy_optic.transform * heavy_optic.get_aabb()
+	var helmet_bounds: AABB = heavy_head.transform * heavy_head.get_aabb()
+	var heavy_zones: Array = heavy.call("get_hit_target")["zones"]
+	var heavy_capsule := (heavy.get_node("CollisionShape3D") as CollisionShape3D).shape as CapsuleShape3D
+	if not _check(optic_bounds.end.z < helmet_bounds.position.z and heavy_head.global_position.is_equal_approx(heavy_zones[0]["center"]), "Heavy optic must clear the helmet and the helmet must align with the existing hit centre."):
+		return
+	if not _check(is_equal_approx(heavy_capsule.radius, 0.52) and is_equal_approx(heavy_capsule.height, 2.05) and (heavy_optic.material_override as StandardMaterial3D).emission_enabled, "Heavy retains its capsule and uses a visible emissive face cue."):
 		return
 	var scout_material_a := (rig_a.get_node("Chassis/ChestArmour") as MeshInstance3D).material_override
 	var scout_material_b := (rig_b.get_node("Chassis/ChestArmour") as MeshInstance3D).material_override
