@@ -86,3 +86,10 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - The upgrade screen releases held touch actions and suspends gameplay input. Desktop frees the pointer during the menu and restores its previous mode when play resumes. Backgrounding disarms an unconfirmed restart. No new binding or control over the combat HUD.
 - Official Godot 4.8 headless editor import and gameplay smoke passed, including a real SceneTree reload, cancellation, blocked unarmed confirmation, held-touch release and fresh run state. Browser smoke and diff checks passed. APK snapshot 8257ff1 predates this change. Desktop pointer/touch behavior still needs a rendered playtest.
 - Next: broaden device-ready presentation or encounter variety without rebuilding the published APK unless requested.
+
+### 11 — Live environmental relay display
+
+- The north console now mirrors the existing objective instead of showing permanent standby: locked in wave one, on standby or ready, syncing with numeric progress, and repair used. A compact left-to-right bar pairs with the text, so color alone isn't required. Original scene gains just two box meshes with no lights, shadows or collision.
+- `relay_console_display.gd` only presents state. The existing zone, repair limit, damage rules and HUD results remain authoritative. There is no new interaction or frame-by-frame animation when state is unchanged.
+- Godot 4.8 editor import and headless smoke checks verified locked and full-health states, live 50% fill, leaving the ring, and used state at full health. Legacy browser smoke and diff checks passed. Readability in motion, Android visuals, and new APK export were not validated in this pass.
+- Next: add a more substantial encounter or scene increment, keeping the first test APK snapshot separate from later branch commits.

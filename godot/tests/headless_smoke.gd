@@ -431,6 +431,10 @@ func _run_tests() -> void:
 	var relay_console := game.get_node_or_null("Arena/NorthRelayConsole") as Node3D
 	if not _check(relay_console != null and relay_console.get_node_or_null("StatusText") is Label3D, "Relay Bay should have the console and a readable world-space label node."):
 		return
+	var console_status := relay_console.get_node("StatusText") as Label3D
+	var console_fill := relay_console.get_node("ChargeFill") as MeshInstance3D
+	if not _check(console_status.text.contains("WAVE 02") and not console_fill.visible, "The fresh console must show its wave gate without a progress fill."):
+		return
 	if not _check(is_equal_approx(relay_landmark.position.x, relay_console.position.x) and relay_console.position.y < relay_landmark.position.y, "The console must sit under the Relay 01 landmark."):
 		return
 	if not _check(relay_console.find_children("*", "CollisionObject3D", true, false).is_empty() and not relay_console.is_in_group("arena_navigation_obstacles"), "The console must not introduce collision or navigation blockers."):
@@ -614,9 +618,22 @@ func _run_tests() -> void:
 	if not _check(not bool(game.get("_relay_link").completed) and float(game.get("_relay_link").charge) == 0.0 and relay_status.text.contains("READY WHEN DAMAGED"), "Standing inside the ring at full health should not spend the repair."):
 		return
 	player_node.set("health", max_hp - 12.0)
+	if not _check(console_status.text.contains("STANDBY") and not console_fill.visible, "The console should show standby at full health."):
+		return
+	for i in 5:
+		game.call("_process", 0.25)
+	if not _check(console_status.text.contains("50%") and console_fill.visible and is_equal_approx(console_fill.scale.x, 0.5), "The console mesh fill should mirror live charge."):
+		return
+	player_node.set("global_position", relay_position + Vector3(0.0, 0.0, 2.0))
+	game.call("_process", 0.25)
+	if not _check(console_status.text.contains("REPAIR READY") and not console_fill.visible, "Leaving the ring must clear the console fill with no stale sync state."):
+		return
+	player_node.set("global_position", relay_position)
 	for i in 10:
 		game.call("_process", 0.25)
 	if not _check(float(player_node.get("health")) == max_hp and relay_marker.get_node("ChargeText").text == "LINK ONLINE" and relay_status.text.contains("+12 HP RESTORED"), "The relay should report actual received HP, not the maximum repair."):
+		return
+	if not _check(console_status.text.contains("REPAIR USED") and console_fill.visible and is_equal_approx(console_fill.scale.x, 1.0), "The completed relay should retain the full bar, even at full player health."):
 		return
 	player_node.set("health", max_hp - 40.0)
 	game.call("_process", 2.5)

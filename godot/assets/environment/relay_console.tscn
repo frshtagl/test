@@ -1,4 +1,6 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/relay_console_display.gd" id="1_display"]
 
 [sub_resource type="StandardMaterial3D" id="Material_shell"]
 albedo_color = Color(0.087, 0.147, 0.179, 1)
@@ -35,7 +37,20 @@ size = Vector3(0.11, 0.58, 0.045)
 material = SubResource("Material_lamp")
 size = Vector3(0.065, 0.036, 0.025)
 
+[sub_resource type="StandardMaterial3D" id="Material_track"]
+albedo_color = Color(0.086, 0.15, 0.17, 1)
+roughness = 0.77
+
+[sub_resource type="BoxMesh" id="Mesh_track"]
+material = SubResource("Material_track")
+size = Vector3(1.04, 0.042, 0.01)
+
+[sub_resource type="BoxMesh" id="Mesh_fill"]
+material = SubResource("Material_lamp")
+size = Vector3(1.04, 0.029, 0.01)
+
 [node name="RelayConsole" type="Node3D"]
+script = ExtResource("1_display")
 
 [node name="Shell" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0, 0.097)
@@ -73,9 +88,21 @@ cast_shadow = 0
 mesh = SubResource("Mesh_lamp")
 
 [node name="StatusText" type="Label3D" parent="."]
-position = Vector3(0, 0.047, 0.227)
+position = Vector3(0, 0.085, 0.227)
 pixel_size = 0.0049
 modulate = Color(0.72, 0.87, 0.88, 1)
-text = "RELAY LINK\nSTANDBY"
-font_size = 25
+text = "REPAIR LOCKED\nWAVE 02"
+font_size = 21
 outline_size = 1
+
+
+[node name="ChargeTrack" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.112, 0.227)
+cast_shadow = 0
+mesh = SubResource("Mesh_track")
+
+[node name="ChargeFill" type="MeshInstance3D" parent="."]
+visible = false
+position = Vector3(0, -0.112, 0.235)
+cast_shadow = 0
+mesh = SubResource("Mesh_fill")

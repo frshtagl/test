@@ -4,6 +4,7 @@ const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const MOBILE_HUD_SCENE: PackedScene = preload("res://scenes/mobile_hud.tscn")
 const RELAY_BAY_SIGN: PackedScene = preload("res://assets/environment/relay_bay_sign.tscn")
 const SERVICE_GATE: PackedScene = preload("res://assets/environment/service_gate.tscn")
+const RelayConsoleDisplayScript = preload("res://scripts/relay_console_display.gd")
 const RELAY_CONSOLE: PackedScene = preload("res://assets/environment/relay_console.tscn")
 const TARGET_SCRIPT: Script = preload("res://scripts/training_target.gd")
 const ENEMY_SCRIPT: Script = preload("res://scripts/enemy_controller.gd")
@@ -32,6 +33,7 @@ var _has_game_focus: bool = true
 var _relay_link := RelayLinkScript.new()
 var _relay_result_remaining: float = 0.0
 var _relay_restored_hp: int = 0
+var _relay_console: RelayConsoleDisplayScript
 var _relay_zone: Node3D
 var _relay_zone_label: Label3D
 var _navigation_grid: Dictionary = {}
@@ -215,6 +217,7 @@ func _update_relay_link(delta: float) -> void:
 		mark = "SYNC  %02d%%" % _relay_link.percent()
 	if mark != _relay_zone_label.text:
 		_relay_zone_label.text = mark
+	_relay_console.present(_wave_number >= 2, eligible, _relay_link.completed, _relay_link.percent())
 
 
 func _refresh_wave_hud() -> void:
@@ -279,10 +282,10 @@ func _build_arena() -> void:
 	arena.add_child(relay_bay_sign)
 
 	# A wall console marks the command bay without creating a new interaction.
-	var relay_console: Node3D = RELAY_CONSOLE.instantiate()
-	relay_console.name = "NorthRelayConsole"
-	relay_console.position = Vector3(4.0, 1.27, -16.34)
-	arena.add_child(relay_console)
+	_relay_console = RELAY_CONSOLE.instantiate() as RelayConsoleDisplayScript
+	_relay_console.name = "NorthRelayConsole"
+	_relay_console.position = Vector3(4.0, 1.27, -16.34)
+	arena.add_child(_relay_console)
 
 	_relay_zone = RELAY_LINK_MARKER.instantiate()
 	_relay_zone.name = "RelayLinkMarker"

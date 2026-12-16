@@ -57,3 +57,6 @@ Do not import scraped or unlicensed models, textures, sound effects or music. Re
 
 ### Robot role packs
 - `robots/scout_relay_pack.tscn`, `robots/gunner_relay_pack.tscn`, `robots/heavy_relay_pack.tscn`: original editable Godot box-mesh assemblies, no external dependencies. Live enemies mount them at their existing visual root. Scout uses a narrow raised fin, Gunner two separated cassettes, and Heavy a wide guarded pack with two horizontal bars. Each uses three to five mesh nodes, shared mirrored geometry where applicable, no lights, cast shadows, or colliders. These are silhouette assets, not final rigs or animations.
+
+### Interactive relay readout
+- The original relay console now includes a two-mesh charge display with a noninteractive text readout. All visual states mirror the existing Relay Link; the display has no collision, lights, or new external dependencies.
