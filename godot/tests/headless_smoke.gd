@@ -10,6 +10,7 @@ const CoverSystemScript: Script = preload("res://scripts/cover_system.gd")
 const ThreatAwarenessScript: Script = preload("res://scripts/threat_awareness.gd")
 const UpgradeSystemScript: Script = preload("res://scripts/upgrade_system.gd")
 const WaveReadoutScript: Script = preload("res://scripts/wave_readout.gd")
+const EncounterCuesScript: Script = preload("res://scripts/encounter_cues.gd")
 
 
 func _initialize() -> void:
@@ -32,6 +33,30 @@ func _check(condition: bool, message: String) -> bool:
 
 
 func _run_tests() -> void:
+	var incoming_sound: AudioStreamWAV = EncounterCuesScript.build_sound(false)
+	var upgrade_sound: AudioStreamWAV = EncounterCuesScript.build_sound(true)
+	if not _check(incoming_sound.format == AudioStreamWAV.FORMAT_16_BITS and incoming_sound.mix_rate == 24000 and not incoming_sound.stereo, "Encounter cues should use compact mono PCM."):
+		return
+	if not _check(is_equal_approx(incoming_sound.get_length(), 0.26) and is_equal_approx(upgrade_sound.get_length(), 0.31), "Cue durations should be short and fixed."):
+		return
+	if not _check(incoming_sound.data.decode_s16(0) == 0 and incoming_sound.data.decode_s16(incoming_sound.data.size() - 2) == 0 and incoming_sound.data.decode_s16(998) != 0, "A cue should contain signal and begin and end at silence."):
+		return
+	var isolated_cues: AudioStreamPlayer = EncounterCuesScript.new()
+	root.add_child(isolated_cues)
+	if not _check(bool(isolated_cues.call("play_event", 1, false)) and not bool(isolated_cues.call("play_event", 1, false)), "A wave cue should play only once per event."):
+		return
+	isolated_cues.call("set_muted", true)
+	if not _check(not isolated_cues.playing and not bool(isolated_cues.call("play_event", 1, true)), "Mute should stop the current cue and suppress the next one."):
+		return
+	isolated_cues.call("set_muted", false)
+	isolated_cues.call("set_focused", false)
+	if not _check(not bool(isolated_cues.call("play_event", 2, false)), "Backgrounded game should suppress cues without queueing them."):
+		return
+	isolated_cues.call("set_focused", true)
+	if not _check(not bool(isolated_cues.call("play_event", 2, false)) and bool(isolated_cues.call("play_event", 2, true)), "Regaining focus should not replay a stale sound."):
+		return
+	isolated_cues.queue_free()
+
 	var weapons = WeaponSystemScript.new()
 	if not _check(weapons.get_active_weapon_id() == "rifle", "ARC Rifle should be the default weapon."):
 		return
@@ -430,6 +455,26 @@ func _run_tests() -> void:
 		return
 	var mobile_controls: Node = game.get_node("MobileHUD/TouchControls")
 	var mobile_buttons: Dictionary = mobile_controls.call("_get_button_rects")
+	var cue_audio := game.get_node("EncounterCues") as AudioStreamPlayer
+	if not _check(cue_audio.stream != null and mobile_buttons.has("audio_cues"), "Wave startup and the mobile cue toggle should be wired."):
+		return
+	var audio_rect: Rect2 = mobile_buttons["audio_cues"]
+	mobile_controls.call("_start_touch", 97, audio_rect.get_center())
+	mobile_controls.call("_start_touch", 98, audio_rect.get_center())
+	if not _check(bool(cue_audio.get("muted")), "Two touches on the mute control must not toggle it back on."):
+		return
+	mobile_controls.call("_end_touch", 98)
+	mobile_controls.call("_end_touch", 97)
+	var mute_key := InputEventKey.new()
+	mute_key.physical_keycode = KEY_M
+	mute_key.pressed = true
+	game.call("_unhandled_key_input", mute_key)
+	if not _check(not bool(cue_audio.get("muted")), "The desktop M key should toggle cues."):
+		return
+	mute_key.echo = true
+	game.call("_unhandled_key_input", mute_key)
+	if not _check(not bool(cue_audio.get("muted")), "Held mute key repeats should not toggle cues again."):
+		return
 	if not _check(mobile_buttons.has("fire") and mobile_buttons.has("weapon_next") and mobile_buttons.has("sprint"), "Mobile HUD should expose fire, weapon swap and sprint actions."):
 		return
 	var player_node: Node = game.get_node("Player")

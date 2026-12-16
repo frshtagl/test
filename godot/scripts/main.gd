@@ -13,6 +13,7 @@ const SquadTacticsScript = preload("res://scripts/squad_tactics.gd")
 const ThreatAwarenessScript = preload("res://scripts/threat_awareness.gd")
 const UpgradeSystemScript = preload("res://scripts/upgrade_system.gd")
 const WaveReadoutScript = preload("res://scripts/wave_readout.gd")
+const EncounterCuesScript = preload("res://scripts/encounter_cues.gd")
 
 const ARRIVAL_CUE_SECONDS: float = 3.2
 const WAVE_CUE_SECONDS: float = 1.8
@@ -21,6 +22,9 @@ var _player: CharacterBody3D
 var _target: StaticBody3D
 var _status_label: Label
 var _wave_label: Label
+var _encounter_cues: EncounterCuesScript
+var _mobile_controls: ArenaZeroMobileControls
+var _cue_label: Label
 var _navigation_grid: Dictionary = {}
 var _alive_enemies: Array[Node] = []
 var _wave_number: int = 1
@@ -47,6 +51,12 @@ func _ready() -> void:
 	mobile_hud.name = "MobileHUD"
 	add_child(mobile_hud)
 
+	_encounter_cues = EncounterCuesScript.new()
+	_encounter_cues.name = "EncounterCues"
+	add_child(_encounter_cues)
+	_mobile_controls = mobile_hud.get_node("TouchControls") as ArenaZeroMobileControls
+	_mobile_controls.action_pressed.connect(_on_misc_mobile_action)
+
 	_player = PLAYER_SCENE.instantiate()
 	_player.name = "Player"
 	_player.position = Vector3(0.0, 0.0, 8.0)
@@ -56,6 +66,32 @@ func _ready() -> void:
 	_build_hud()
 	_spawn_wave()
 
+
+func _notification(what: int) -> void:
+	if _encounter_cues == null:
+		return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_encounter_cues.set_focused(false)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_encounter_cues.set_focused(true)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and (event.physical_keycode == KEY_M or event.keycode == KEY_M):
+		_toggle_cues()
+		get_viewport().set_input_as_handled()
+
+
+func _on_misc_mobile_action(action: String) -> void:
+	if action == "audio_cues":
+		_toggle_cues()
+
+
+func _toggle_cues() -> void:
+	_encounter_cues.set_muted(not _encounter_cues.muted)
+	_mobile_controls.set_cues_muted(_encounter_cues.muted)
+	if _cue_label != null:
+		_cue_label.text = "M  //  CUES OFF" if _encounter_cues.muted else "M  //  CUES ON"
 
 func _process(delta: float) -> void:
 	if _status_label == null or _player == null:
@@ -303,6 +339,7 @@ func _spawn_wave() -> void:
 		_create_enemy(enemy_types[index], spawn_position, assignment, index + 1)
 	_wave_cue_remaining = ARRIVAL_CUE_SECONDS if _wave_number == 1 else WAVE_CUE_SECONDS
 	_refresh_wave_hud()
+	_encounter_cues.play_event(_wave_number, false)
 
 
 func _create_enemy(enemy_type: String, spawn_position: Vector3, assignment: Dictionary, sequence: int) -> void:
@@ -429,6 +466,7 @@ func _show_upgrade_selection() -> void:
 		if float(_player.get("health")) > 0.0:
 			_player.set_physics_process(true)
 		return
+	_encounter_cues.play_event(_wave_number, true)
 	for choice in choices:
 		var upgrade_id: String = str(choice["id"])
 		var button := Button.new()
@@ -494,6 +532,18 @@ func _build_hud() -> void:
 	_wave_label.add_theme_constant_override("shadow_offset_y", 2)
 	_wave_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_layer.add_child(_wave_label)
+
+	if not OS.has_feature("mobile"):
+		_cue_label = Label.new()
+		_cue_label.name = "CueToggleHint"
+		_cue_label.text = "M  //  CUES ON"
+		_cue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_cue_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud_layer.add_child(_cue_label)
+		_cue_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		_cue_label.offset_left = -164.0
+		_cue_label.offset_right = -24.0
+		_cue_label.offset_top = 22.0
 
 	var crosshair := Label.new()
 	crosshair.name = "Crosshair"

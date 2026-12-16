@@ -14,6 +14,12 @@ var _move_touch_index: int = -1
 var _look_touch_index: int = -1
 var _move_origin: Vector2 = Vector2.ZERO
 var _move_vector: Vector2 = Vector2.ZERO
+var _cues_muted: bool = false
+
+
+func set_cues_muted(value: bool) -> void:
+	_cues_muted = value
+	queue_redraw()
 
 
 func _ready() -> void:
@@ -47,6 +53,8 @@ func _start_touch(index: int, position: Vector2) -> void:
 	for action in buttons.keys():
 		var button_rect: Rect2 = buttons[action]
 		if button_rect.has_point(position):
+			if action == "audio_cues" and _active_actions.has(action):
+				return
 			_touch_roles[index] = str(action)
 			_active_actions[str(action)] = true
 			action_pressed.emit(str(action))
@@ -100,7 +108,8 @@ func _get_button_rects() -> Dictionary:
 		"reload": Rect2(viewport_size - Vector2(278.0, 184.0), Vector2(78.0, 78.0)),
 		"crouch": Rect2(viewport_size - Vector2(372.0, 184.0), Vector2(78.0, 78.0)),
 		"weapon_next": Rect2(viewport_size - Vector2(278.0, 382.0), Vector2(78.0, 66.0)),
-		"sprint": Rect2(Vector2(228.0, viewport_size.y - 244.0), Vector2(104.0, 66.0))
+		"sprint": Rect2(Vector2(228.0, viewport_size.y - 244.0), Vector2(104.0, 66.0)),
+		"audio_cues": Rect2(Vector2(viewport_size.x - 176.0, 24.0), Vector2(144.0, 64.0))
 	}
 
 
@@ -130,7 +139,8 @@ func _draw() -> void:
 		"reload": "RELOAD",
 		"crouch": "SLIDE" if _active_actions.has("sprint") else "CROUCH",
 		"weapon_next": "SWAP",
-		"sprint": "SPRINT"
+		"sprint": "SPRINT",
+		"audio_cues": "CUES OFF" if _cues_muted else "CUES ON"
 	}
 	var buttons: Dictionary = _get_button_rects()
 	for action in buttons.keys():

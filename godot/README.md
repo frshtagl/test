@@ -62,11 +62,13 @@ Desktop:
 - C — crouch; press while sprinting to slide.
 - Space — jump.
 - Escape — release/capture mouse.
+- M — mute or unmute the optional wave and upgrade chimes.
 
 Android:
 - Left virtual stick — movement.
 - Right-side drag — look.
 - FIRE, JUMP, RELOAD, SPRINT, CROUCH/SLIDE and SWAP touch controls.
+- CUES ON/OFF — mute or unmute chimes for this session. Visual wave cues stay visible.
 
 ## Application identity
 

@@ -45,3 +45,10 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Godot 4.8 headless import and native gameplay suite, legacy browser smoke and `git diff --check` passed. The new test verifies scene and label instantiation, alignment under Relay 01 and absence of collision/navigation blockers.
 - Render gate still open: the cloud X server could not open its local sockets. Headless Movie Maker used the dummy texture backend and could not capture a frame. No screenshot, device or layout claims were made; normal headless tests passed separately.
 - Next: add an original short non-verbal wave/upgrade cue and a mute/quiet path without changing combat timing, then verify replay, focus and absence of duplicate cues. Continue visual polish once a real renderer is available.
+
+### 05 — Original encounter chimes and in-game mute
+
+- `godot/scripts/encounter_cues.gd` synthesizes short original mono wave and upgrade chimes in memory; no downloaded samples. A quiet single player suppresses stale or duplicate events, stops when muted or backgrounded, and does not replay cues on focus return. Existing visual captions remain sufficient with sound off.
+- Desktop **M** (non-repeating key press) and Android **CUES ON/OFF** toggle the session's cue audio. The mobile surface owns the control in the existing touch layout; duplicate contacts do not double-toggle. No gameplay timing, sound settings persistence or combat simulation changes.
+- Godot 4.8 headless import and smoke passed, with checks for PCM format, duration and envelope edges, wave wiring, duplicate/muted/unfocused events, and keyboard/touch action routing. Browser smoke and `git diff --check` passed. No claim of audible desktop mix, Android ergonomics, controller support or physical-device focus behavior yet.
+- Next: focus on a meaningful gameplay loop increment with a separate test, such as a replayable Relay objective that uses existing wave and upgrade events; keep the standard survival loop intact.
