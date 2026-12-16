@@ -1,6 +1,10 @@
 name: ARENA ZERO Android debug APK
 
 on:
+  # Only a deliberate APK workflow edit on the review branch starts a push build.
+  push:
+    branches: ["agent/arena-zero-production-sprint"]
+    paths: [".github/workflows/godot-android-debug.yml"]
   pull_request:
     paths:
       - "godot/export_presets.cfg"
