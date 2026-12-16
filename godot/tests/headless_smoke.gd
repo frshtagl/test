@@ -372,6 +372,17 @@ func _run_tests() -> void:
 		return
 	if not _check(relay_landmark.find_children("*", "CollisionObject3D", true, false).is_empty() and not relay_landmark.is_in_group("arena_navigation_obstacles"), "Relay Bay's landmark must be visual-only."):
 		return
+	var service_gate := game.get_node_or_null("Arena/SouthServiceGate") as Node3D
+	if not _check(service_gate != null and service_gate.get_node_or_null("GateLabel") is Label3D, "South service gate should load its label and visual shell."):
+		return
+	if not _check(service_gate.find_children("*", "CollisionObject3D", true, false).is_empty() and not service_gate.is_in_group("arena_navigation_obstacles"), "The gate must leave collision to the existing wall."):
+		return
+	if not _check(game.get_node("Arena/SouthWall").is_in_group("arena_navigation_obstacles") and game.get_node_or_null("Arena/SouthWallPanel_03") == null, "Retain the south wall collider and skip the visual panel behind the gate."):
+		return
+	var arrival_grid: Dictionary = game.get("_navigation_grid")
+	for lane_z in [8.0, 10.5, 12.5, 14.5]:
+		if not _check(TacticalAIScript.is_walkable_position(arrival_grid, Vector2(0.0, lane_z)), "The arrival lane between the spawn and the gate must stay walkable."):
+			return
 	if not _check(game.get_node_or_null("Player") != null, "Player node is missing."):
 		return
 	if not _check(game.get_node_or_null("Player/Camera3D") != null, "First-person camera is missing."):

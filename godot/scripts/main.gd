@@ -3,6 +3,7 @@ extends Node3D
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const MOBILE_HUD_SCENE: PackedScene = preload("res://scenes/mobile_hud.tscn")
 const RELAY_BAY_SIGN: PackedScene = preload("res://assets/environment/relay_bay_sign.tscn")
+const SERVICE_GATE: PackedScene = preload("res://assets/environment/service_gate.tscn")
 const TARGET_SCRIPT: Script = preload("res://scripts/training_target.gd")
 const ENEMY_SCRIPT: Script = preload("res://scripts/enemy_controller.gd")
 const COVER_SCRIPT: Script = preload("res://scripts/cover_system.gd")
@@ -161,6 +162,13 @@ func _build_arena() -> void:
 	relay_bay_sign.position = Vector3(4.0, 2.64, -16.37)
 	arena.add_child(relay_bay_sign)
 
+	# The gate is a sealed facade; the existing SouthWall owns all collision.
+	var service_gate: Node3D = SERVICE_GATE.instantiate()
+	service_gate.name = "SouthServiceGate"
+	service_gate.position = Vector3(0.0, 0.0, 16.43)
+	service_gate.rotation.y = PI
+	arena.add_child(service_gate)
+
 	var floor_material := _make_material(Color(0.055, 0.075, 0.095), 0.76, 0.42)
 	var wall_material := _make_material(Color(0.085, 0.12, 0.16), 0.78, 0.34)
 	var cover_material := _make_material(Color(0.14, 0.19, 0.23), 0.68, 0.4)
@@ -193,7 +201,8 @@ func _build_arena() -> void:
 	for panel_index in range(7):
 		var panel_x: float = -12.0 + float(panel_index) * 4.0
 		_add_box(arena, "NorthWallPanel_%02d" % panel_index, Vector3(panel_x, 2.0, -16.43), Vector3(2.9, 2.5, 0.055), panel_material, false, "concrete", false, false)
-		_add_box(arena, "SouthWallPanel_%02d" % panel_index, Vector3(panel_x, 2.0, 16.43), Vector3(2.9, 2.5, 0.055), panel_material, false, "concrete", false, false)
+		if panel_index != 3: # Centre panel replaced by the sealed service gate.
+			_add_box(arena, "SouthWallPanel_%02d" % panel_index, Vector3(panel_x, 2.0, 16.43), Vector3(2.9, 2.5, 0.055), panel_material, false, "concrete", false, false)
 		_add_box(arena, "NorthWallLight_%02d" % panel_index, Vector3(panel_x, 3.55, -16.37), Vector3(1.2, 0.055, 0.025), light_strip_material, false, "concrete", false, false)
 		_add_box(arena, "SouthWallLight_%02d" % panel_index, Vector3(panel_x, 3.55, 16.37), Vector3(1.2, 0.055, 0.025), light_strip_material, false, "concrete", false, false)
 

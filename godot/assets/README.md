@@ -50,3 +50,4 @@ Do not import scraped or unlicensed models, textures, sound effects or music. Re
 | Runtime/source file | Provenance | Notes |
 | --- | --- | --- |
 | `environment/relay_bay_sign.tscn` | Original for Arena Zero, authored in Godot scene format; distributed with the repository | Reusable wall-mounted landmark; +Z faces the viewer. Five box meshes and a built-in-font label, shared resources, no imported textures, extra lights, shadows or colliders. |
+| `environment/service_gate.tscn` | Original for Arena Zero, authored in Godot scene format; distributed with the repository | Modular sealed gate facade, +Z faces the viewer. Shared jamb, leaf and strip resources, ten mesh instances and one label. No textures, shadows, dynamic lights or colliders. |

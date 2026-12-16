@@ -24,3 +24,10 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Mounted the landmark on the north wall in the live arena. Added checks that the scene and label instantiate and that the asset adds no collision objects or navigation group.
 - Verification: official Godot 4.8 binary checksum checked. Baseline and changed build passed clean headless editor import and `res://tests/headless_smoke.gd`. Eight legacy browser/VTK regression scripts and `scripts/smoke-check.mjs` passed; `git diff --check` clean. No fresh APK, rendered screenshot, or physical-device playtest was performed.
 - Next: start the modular service entrance in the existing scene, verify floor clearance from the spawn position and keep the current combat layout unchanged until a rendered test can cover it.
+
+### 02 — Sealed service entrance
+
+- Added `godot/assets/environment/service_gate.tscn`: an editable, original 3.2-metre industrial facade with reusable jambs, door leaves, a threshold, cyan inserts and an amber edge cue. Ten meshes, shared materials/geometry and one world-space label. No dynamic lighting, shadows or physics.
+- Installed it on the south wall behind the current spawn. Replaced the overlapping centre visual panel only. The existing south wall collider, spawn, combat layout and navigation data remain authoritative. This is a sealed facade, not an interactive door.
+- Clean official Godot 4.8 headless import and gameplay suite, including gate/label load, absence of gate colliders, preserved south wall blocker and four walkable samples between spawn and the gate. Legacy browser smoke and `git diff --check` passed. No rendered screenshot or APK/device run.
+- Next: make a distinct first-person arrival beat that teaches the room and the first wave, without trapping the player or blocking the touch HUD. Verify transition and replay/reset behavior before adding new combat rules. A rendered desktop check remains an open gate before judging visual composition.
