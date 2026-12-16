@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/scout_articulation.gd" id="1_articulation"]
+[ext_resource type="ArrayMesh" path="res://assets/robots/scout_chamfer.obj" id="2_chamfer"]
 
 [sub_resource type="StandardMaterial3D" id="Ceramic"]
 albedo_color = Color(0.16, 0.33, 0.39, 1)
@@ -69,9 +70,13 @@ size = Vector3(0.175, 0.34, 0.19)
 material = SubResource("Ceramic")
 size = Vector3(0.17, 0.315, 0.18)
 
-[sub_resource type="BoxMesh" id="Mesh_Foot"]
-material = SubResource("Graphite")
-size = Vector3(0.19, 0.093, 0.31)
+[sub_resource type="CylinderMesh" id="Mesh_NeckBearing"]
+material = SubResource("Titanium")
+top_radius = 0.103
+bottom_radius = 0.143
+height = 0.236
+radial_segments = 12
+rings = 1
 
 [sub_resource type="CylinderMesh" id="Mesh_KneePin"]
 material = SubResource("Titanium")
@@ -96,6 +101,11 @@ position = Vector3(0, -0.21, 0)
 cast_shadow = 0
 mesh = SubResource("Mesh_Waist")
 
+[node name="NeckBearing" type="MeshInstance3D" parent="Chassis"]
+position = Vector3(0, 0.479, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_NeckBearing")
+
 [node name="SensorHead" type="Node3D" parent="Chassis"]
 position = Vector3(0, 0.72, 0)
 
@@ -117,6 +127,14 @@ mesh = SubResource("Mesh_Core")
 
 [node name="ShoulderL" type="Node3D" parent="Chassis"]
 position = Vector3(-0.31, 0.26, 0)
+
+[node name="ShoulderGuard" type="MeshInstance3D" parent="Chassis/ShoulderL"]
+position = Vector3(-0.052, 0.009, 0.005)
+rotation = Vector3(0, 0, 0.16)
+scale = Vector3(0.229, 0.171, 0.253)
+cast_shadow = 0
+material_override = SubResource("Ceramic")
+mesh = ExtResource("2_chamfer")
 
 [node name="UpperArm" type="MeshInstance3D" parent="Chassis/ShoulderL"]
 position = Vector3(-0.04, -0.12, 0)
@@ -151,11 +169,21 @@ mesh = SubResource("Mesh_Shin")
 
 [node name="Foot" type="MeshInstance3D" parent="HipL/Knee"]
 position = Vector3(0, -0.359, -0.048)
+scale = Vector3(0.19, 0.093, 0.31)
 cast_shadow = 0
-mesh = SubResource("Mesh_Foot")
+material_override = SubResource("Graphite")
+mesh = ExtResource("2_chamfer")
 
 [node name="ShoulderR" type="Node3D" parent="Chassis"]
 position = Vector3(0.31, 0.26, 0)
+
+[node name="ShoulderGuard" type="MeshInstance3D" parent="Chassis/ShoulderR"]
+position = Vector3(0.052, 0.009, 0.005)
+rotation = Vector3(0, 0, -0.16)
+scale = Vector3(0.229, 0.171, 0.253)
+cast_shadow = 0
+material_override = SubResource("Ceramic")
+mesh = ExtResource("2_chamfer")
 
 [node name="UpperArm" type="MeshInstance3D" parent="Chassis/ShoulderR"]
 position = Vector3(0.04, -0.12, 0)
@@ -190,5 +218,7 @@ mesh = SubResource("Mesh_Shin")
 
 [node name="Foot" type="MeshInstance3D" parent="HipR/Knee"]
 position = Vector3(0, -0.359, -0.048)
+scale = Vector3(0.19, 0.093, 0.31)
 cast_shadow = 0
-mesh = SubResource("Mesh_Foot")
+material_override = SubResource("Graphite")
+mesh = ExtResource("2_chamfer")

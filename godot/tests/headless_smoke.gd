@@ -535,7 +535,17 @@ func _run_tests() -> void:
 		return
 	var scout_material_a := (rig_a.get_node("Chassis/ChestArmour") as MeshInstance3D).material_override
 	var scout_material_b := (rig_b.get_node("Chassis/ChestArmour") as MeshInstance3D).material_override
-	if not _check(rig_a.find_children("*", "MeshInstance3D", true, false).size() == 17 and rig_a.find_children("*", "CollisionObject3D", true, false).is_empty() and scout_material_a != scout_material_b, "Scout visuals must be collision-free with independent combat tint material."):
+	if not _check(rig_a.find_children("*", "MeshInstance3D", true, false).size() == 20 and rig_a.find_children("*", "CollisionObject3D", true, false).is_empty() and scout_material_a != scout_material_b, "Scout visuals must be collision-free with independent combat tint material."):
+		return
+	var collar := rig_a.get_node("Chassis/NeckBearing") as MeshInstance3D
+	var scout_head := rig_a.get_node("Chassis/SensorHead/Helmet") as MeshInstance3D
+	var scout_chest := rig_a.get_node("Chassis/ChestArmour") as MeshInstance3D
+	var collar_box: AABB = collar.global_transform * collar.get_aabb()
+	if not _check(collar_box.position.y < (scout_chest.global_transform * scout_chest.get_aabb()).end.y and collar_box.end.y > (scout_head.global_transform * scout_head.get_aabb()).position.y, "The neck bearing must bridge both the helmet and chassis in the live rig."):
+		return
+	var shoulder_mesh: Mesh = rig_a.get_node("Chassis/ShoulderL/ShoulderGuard").mesh
+	var foot_mesh: Mesh = rig_a.get_node("HipR/Knee/Foot").mesh
+	if not _check(shoulder_mesh == foot_mesh and foot_mesh.get_faces().size() == 44 * 3, "Shoulder and boot should share the original 44-triangle chamfer resource."):
 		return
 	var hit_zones_before: Dictionary = scout_a.call("get_hit_target")
 	var hip_l := rig_a.get_node("HipL") as Node3D

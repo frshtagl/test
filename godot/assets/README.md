@@ -69,3 +69,5 @@ Do not import scraped or unlicensed models, textures, sound effects or music. Re
 
 ### Articulated Scout
 - `robots/scout_articulated.tscn` and `scripts/scout_articulation.gd`: original editable rigid-part rig. Seventeen native meshes with shared left/right resources, named hip/knee/shoulder pivots, low-segment plates, and a cyan face. No external geometry, textures, or audio. This is a Godot rig prototype, not a skinned GLB.
+
+- Scout follow-up: a neck bearing and four shared chamfer instances (two shoulder plates, two boots). `robots/scout_chamfer.obj` is generated from the original, deterministic `tools/art/build_scout_chamfer.py`; 24 geometric vertices, 44 triangles, watertight edge incidence. The scene supplies materials and per-part scale.
