@@ -152,3 +152,8 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Mounted the original E-03 signal rack on the east wall to break up the blank wall seen in the environment proof. Three repeated signal cassettes and muted amber rails distinguish this service fixture from the cyan Relay Link. This is backdrop dressing, not a new objective.
 - Fourteen native mesh nodes share seven mesh resources. Geometry extends less than 0.46 m into the room, with no colliders, nav blockers, dynamic lights, or shadows. Verified the live scene, inward orientation, bounds and three side-lane navigation samples on Godot 4.8; native smoke, browser smoke and diff checks passed.
 - No new render, Android build, or phone test. Keep the prior arena proof as a dated baseline; next, capture the new rack in context or refine cover readability without expanding hit or movement bounds.
+
+### 21 — East rack visual proof
+
+- Exported the actual arena at `d3edd78` and added a reproducible eye-height [east rack render](art/RELAY_01_ENVIRONMENT_PROOF.md#east-service-wall-second-pass). The three amber-edged bays read as a single service prop; the wall still looks sparse, but central cover is the higher-value next art pass.
+- Godot 4.8 import, static export and headless smoke passed, as did browser smoke and whitespace checks. The inspected 880 × 495 Blender image is a mesh study with review lighting. No gameplay files were changed and no APK or phone run was performed.

@@ -22,3 +22,15 @@ The static export drops meshes hidden in this snapshot, including inactive alarm
 ## Art review
 
 The console and cyan floor ring already carry the north-side objective visually. The east wall still reads as a blank dark surface compared with the west coolant bay. The central cover is useful in layout but visually uniform, and the high view makes the transverse beams read as evenly spaced bars. Prioritize a distinct east-side silhouette or better cover segmentation before adding more signage. Recheck actual in-game lighting and label legibility separately.
+
+## East service wall, second pass
+
+![Eye-height proof of the E-03 signal rack](relay01-east-rack.jpg)
+
+This view uses the live arena geometry at `d3edd789b9277f28b81006483ab21d3c8b1b5728`. The export contains 106 visible mesh nodes, 14 more than the first proof. The same exporter now carries an east-facing camera at 1.64 m. Rerun the export above with the updated helper, then run:
+
+```sh
+blender --background --threads 4 --python-exit-code 1 --python tools/art/render_relay_proof.py -- /tmp/relay-01.glb docs/art/relay01-east-rack.jpg east
+```
+
+The three cassettes and their amber rails read as one fixture, but it occupies a small part of a long wall. The dark ID plate is expected here: native Label3D text is not in the export. The image uses an extra Blender fill to review the asset, so it cannot establish in-game brightness. Preserve that distinction and prioritize the bland central cover before adding more fixtures to this wall.

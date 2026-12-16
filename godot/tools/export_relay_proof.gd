@@ -1,5 +1,5 @@
 extends SceneTree
-## Exports the live arena geometry and two review cameras, not a playable build.
+## Exports the live arena geometry and three review cameras, not a playable build.
 
 const Arena: PackedScene = preload("res://scenes/main.tscn")
 
@@ -47,6 +47,7 @@ func _export() -> void:
 	game.call("_update_relay_link", 0.0)
 	_review_camera(arena, "HallSightline", Vector3(6.8, 1.64, 3.2), Vector3(3, 1.95, -15.5), false)
 	_review_camera(arena, "LayoutOverview", Vector3(17, 53, 24), Vector3(0, 0, 0), true)
+	_review_camera(arena, "EastServiceView", Vector3(9.5, 1.64, 9.2), Vector3(16.4, 1.6, 5.5), false)
 	_discard_hidden_review_nodes(arena)
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
