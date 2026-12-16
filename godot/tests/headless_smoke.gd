@@ -466,9 +466,25 @@ func _run_tests() -> void:
 		var world_bounds: AABB = mesh_node.global_transform * mesh_node.get_aabb()
 		if not _check(world_bounds.end.x <= -15.95 and world_bounds.position.y > 0.0 and mesh_node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Coolant parts must stay against the wall, above the floor and outside the play corridor."):
 			return
-	var west_grid: Dictionary = game.get("_navigation_grid")
+	var side_lane_grid: Dictionary = game.get("_navigation_grid")
 	for point: Vector2 in [Vector2(-14.0, 5.0), Vector2(-14.0, 6.25), Vector2(-14.0, 7.5)]:
-		if not _check(TacticalAIScript.is_walkable_position(west_grid, point), "The west pass-by lane must stay walkable."):
+		if not _check(TacticalAIScript.is_walkable_position(side_lane_grid, point), "The west pass-by lane must stay walkable."):
+			return
+
+	var signal_rack := game.get_node_or_null("Arena/EastSignalRack") as Node3D
+	if not _check(signal_rack != null and signal_rack.get_node_or_null("RackTitle") is Label3D, "The east signal rack and its label should load."):
+		return
+	if not _check(signal_rack.find_children("*", "CollisionObject3D", true, false).is_empty() and signal_rack.find_children("*", "Light3D", true, false).is_empty() and not signal_rack.is_in_group("arena_navigation_obstacles"), "The signal rack must be decorative and have no lights or navigation blockers."):
+		return
+	var signal_meshes := signal_rack.find_children("*", "MeshInstance3D", true, false)
+	if not _check(signal_meshes.size() == 14 and signal_rack.global_transform.basis.z.is_equal_approx(Vector3.LEFT), "The east rack should face the arena with a fixed mesh budget."):
+		return
+	for mesh_node: MeshInstance3D in signal_meshes:
+		var world_bounds: AABB = mesh_node.global_transform * mesh_node.get_aabb()
+		if not _check(world_bounds.position.x >= 16.04 and world_bounds.position.y > 0.0 and world_bounds.end.y < 4.0 and mesh_node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "East rack geometry must be shallow, wall-height and shadow-free."):
+			return
+	for point: Vector2 in [Vector2(14.0, 4.5), Vector2(14.0, 6.25), Vector2(14.0, 8.0)]:
+		if not _check(TacticalAIScript.is_walkable_position(side_lane_grid, point), "The east pass-by lane must stay walkable."):
 			return
 	var relay_console := game.get_node_or_null("Arena/NorthRelayConsole") as Node3D
 	if not _check(relay_console != null and relay_console.get_node_or_null("StatusText") is Label3D, "Relay Bay should have the console and a readable world-space label node."):

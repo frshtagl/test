@@ -146,3 +146,9 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Exported the real arena subtree with 92 visible mesh nodes and two review cameras, then rendered an eye-height command-bay view and an overhead layout in Blender 4.3.2. [Preview and repeatable commands](art/RELAY_01_ENVIRONMENT_PROOF.md). Inactive nodes are pruned only from the static export for Blender compatibility.
 - The view supports the north relay/ring sightline, and reveals that the east wall and central cover still lack distinct detail. Geometry is exact; Blender review lighting is not the native renderer. No player HUD, game labels, animation, phone test or APK export.
 - Official Godot 4.8 editor import, static export, headless gameplay smoke, legacy browser smoke and diff hygiene passed. Runtime game files are unchanged.
+
+### 20 — East signal rack
+
+- Mounted the original E-03 signal rack on the east wall to break up the blank wall seen in the environment proof. Three repeated signal cassettes and muted amber rails distinguish this service fixture from the cyan Relay Link. This is backdrop dressing, not a new objective.
+- Fourteen native mesh nodes share seven mesh resources. Geometry extends less than 0.46 m into the room, with no colliders, nav blockers, dynamic lights, or shadows. Verified the live scene, inward orientation, bounds and three side-lane navigation samples on Godot 4.8; native smoke, browser smoke and diff checks passed.
+- No new render, Android build, or phone test. Keep the prior arena proof as a dated baseline; next, capture the new rack in context or refine cover readability without expanding hit or movement bounds.

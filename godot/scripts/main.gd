@@ -19,6 +19,7 @@ const RelayLinkScript = preload("res://scripts/relay_link.gd")
 const RELAY_LINK_MARKER: PackedScene = preload("res://assets/environment/relay_link_marker.tscn")
 
 const ArenaRecordScript = preload("res://scripts/arena_record.gd")
+const EAST_SIGNAL_RACK: PackedScene = preload("res://assets/environment/east_signal_rack.tscn")
 const COOLANT_MANIFOLD: PackedScene = preload("res://assets/environment/coolant_manifold.tscn")
 const RESERVE_ALARM: PackedScene = preload("res://assets/environment/reserve_alarm.tscn")
 const SPLIT_WAVE: int = 3
@@ -327,6 +328,12 @@ func _build_arena() -> void:
 	coolant.position = Vector3(-16.47, 1.46, 6.25)
 	coolant.rotation.y = PI / 2.0
 	arena.add_child(coolant)
+
+	# An amber service rack balances the coolant bay without implying an objective.
+	var signal_rack := EAST_SIGNAL_RACK.instantiate() as Node3D
+	signal_rack.position = Vector3(16.47, 1.60, 6.25)
+	signal_rack.rotation.y = -PI / 2.0
+	arena.add_child(signal_rack)
 
 	# Mount onto the north wall; keep the sightline marker out of collision and pathfinding.
 	var relay_bay_sign: Node3D = RELAY_BAY_SIGN.instantiate()
