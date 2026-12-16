@@ -196,3 +196,8 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 
 - Pinned `e67819a` for the next debug export and added the [candidate acceptance checklist](ARENA_ZERO_ANDROID_REVIEW_CANDIDATE.md). Separates the earlier installable build from the later source and calls out checks for robot readability, reserves, restart and local records.
 - Rechecked the earlier APK artifact metadata: exact commit `8257ff1`, available through December 30 at 05:31 UTC. Docs only; no new workflow run, signing changes or device tests.
+
+### 29 — Final source regression pass
+
+- From a clean checkout at `fd789f1`, the checksum-verified official Godot 4.8 editor import and native gameplay suite passed. JavaScript syntax, all ten browser/legacy scripts (including three VTK mesh validations and the desktop Node pathfinding benchmark), and base-to-tip whitespace checks passed. The benchmark is not an Android performance result.
+- Confirmed that the pinned Android candidate `e67819a` and the checked source have identical runtime files and workflow, and that legacy `src/`, `scripts/`, `assets/vtk/` and `tools/vtk/` still match the sprint baseline. This entry changes documentation only. No new APK, native renderer run or physical-device result.
