@@ -66,3 +66,9 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - The north ring no longer spends its one-use repair while the player is at full health. Its marker and existing HUD explain that the repair is on standby. A successful sync shows the health actually restored (in the same whole HP as VITALS) for 2.4 seconds, then returns to the online state. Backgrounding clears the temporary notice. No added control, modal, scene or combat tuning.
 - Verified on official Godot 4.8: headless editor import and native gameplay suite cover waiting more than a full charge at full health, then receiving a 12 HP capped repair, seeing the exact result, and returning to ONLINE without a second repair. Legacy browser smoke and diff hygiene also passed. No new renderer, APK or physical device check.
 - Next: implement an explicit confirmed restart or build a new original production asset; keep the review-branch cadence and native tests.
+
+### 08 — First review-branch Android debug APK
+
+- Branch-only trigger commit `8257ff1` launched [GitHub Actions run 49726984707](https://github.com/frshtagl/test/actions/runs/49726984707). It only matches changes to the Android debug workflow file on the review branch; ordinary game commits do not trigger another APK build. No PR, deploy, release signing or main changes.
+- The exact snapshot exported and uploaded an ARM64 debug APK. Confirmed archive integrity, Android API 24 minimum and 36 target, package ID and v2/v3 signatures in the successful job. [Download the artifact](https://github.com/frshtagl/test/actions/runs/49726984707/artifacts/16965728440); follow the [physical-device smoke checklist](ARENA_ZERO_ANDROID_DEVICE_SMOKE.md). This is not a device test or FPS claim.
+- This pass changes documentation only. Next: keep the APK snapshot reproducible while improving replay or original assets on the review branch.
