@@ -558,6 +558,10 @@ func _run_tests() -> void:
 	if not _check(game.get_tree().get_nodes_in_group("arena_navigation_obstacles").size() == navigation_count_before - 1, "Destroying cover should rebuild the live navigation grid."):
 		return
 
+	var held_fire_rect: Rect2 = mobile_buttons["fire"]
+	mobile_controls.call("_start_touch", 99, held_fire_rect.get_center())
+	if not _check(bool(player_node.get("_mobile_fire_held")), "Touch fire test must start with a held action."):
+		return
 	for hostile in hostile_list:
 		hostile.call("take_damage", 1000.0, "torso", 1.0)
 	game.call("_process", 0.0)
@@ -566,12 +570,23 @@ func _run_tests() -> void:
 	var upgrade_overlay: ColorRect = game.get_node("HUD/UpgradeOverlay")
 	if not _check(upgrade_overlay.visible, "Clearing a wave should open the upgrade selection overlay."):
 		return
+	if not _check(not bool(player_node.get("_mobile_fire_held")) and not mobile_controls.is_processing_input(), "The upgrade menu should release held touch actions and block gameplay input."):
+		return
 	var upgrade_container: HBoxContainer = game.get_node("HUD/UpgradeOverlay/UpgradePanel/UpgradeLayout/UpgradeChoices")
 	if not _check(upgrade_container.get_child_count() == 3, "Wave clear should present three upgrade cards."):
 		return
 	var selected_button: Button = upgrade_container.get_child(0)
 	var selected_upgrade_id: String = str(selected_button.name).trim_prefix("Upgrade_")
 	var previous_upgrade_stacks: int = int(player_node.call("get_upgrade_stacks", selected_upgrade_id))
+	var restart_open: Button = upgrade_container.get_parent().get_node("RestartRun")
+	var restart_confirmation: HBoxContainer = upgrade_container.get_parent().get_node("RestartConfirmation")
+	restart_open.pressed.emit()
+	game.call("_on_upgrade_selected", selected_upgrade_id)
+	if not _check(restart_confirmation.visible and not upgrade_container.visible and int(player_node.call("get_upgrade_stacks", selected_upgrade_id)) == previous_upgrade_stacks, "Restart confirmation must block upgrade selection and preserve run state."):
+		return
+	restart_confirmation.get_node("KeepRun").pressed.emit()
+	if not _check(not restart_confirmation.visible and upgrade_container.visible and not bool(game.get("_restart_queued")), "Cancelling restart must restore the same upgrade choices."):
+		return
 	game.call("_on_upgrade_selected", selected_upgrade_id)
 	if not _check(not upgrade_overlay.visible, "Selecting an upgrade should close the upgrade overlay."):
 		return
@@ -617,16 +632,29 @@ func _run_tests() -> void:
 	if not _check(ResourceLoader.exists("res://assets/icons/arena_zero_icon.svg"), "Application icon asset is missing."):
 		return
 
-	game.queue_free()
-	await process_frame
-	var redeploy: Node = MainScene.instantiate()
-	root.add_child(redeploy)
+	current_scene = game
+	game.call("_set_cues_muted", true)
+	game.call("_show_upgrade_selection")
+	restart_confirmation.get_node("ConfirmRestart").pressed.emit()
+	if not _check(not bool(game.get("_restart_queued")), "Restart must refuse unarmed confirmation."):
+		return
+	restart_open.pressed.emit()
+	restart_confirmation.get_node("ConfirmRestart").pressed.emit()
+	if not _check(bool(game.get("_restart_queued")), "A deliberate restart should queue a scene reload."):
+		return
+	await scene_changed
+	var redeploy: Node = current_scene
+	if not _check(is_instance_valid(redeploy) and not is_instance_valid(game) and redeploy.get("_wave_number") == 1 and redeploy.get("_eliminations") == 0 and int(redeploy.get_node("Player").call("get_upgrade_stacks", selected_upgrade_id)) == 0, "Restart must replace the old scene and reset wave, eliminations, and upgrades."):
+		return
+	if not _check(bool(redeploy.get_node("EncounterCues").get("muted")) and get_nodes_in_group("hostile_enemies").size() == 4, "Restart should preserve audio choice and spawn only the new first wave."):
+		return
 	var redeploy_wave_status: Label = redeploy.get_node("HUD/WaveStatus")
 	if not _check(not redeploy.get_node("Arena/RelayLinkMarker").visible and not bool(redeploy.get("_relay_link").completed), "A fresh scene must restore the uncharged relay state."):
 		return
 	if not _check(redeploy_wave_status.text == "RELAY 01  //  HOLD THE BAY", "A fresh scene must show the opening cue again."):
 		return
 	redeploy.queue_free()
-	await process_frame
+	# Let the audio driver retire stopped streams before shutting down the test process.
+	await create_timer(0.12).timeout
 	print("ARENA ZERO Godot headless smoke tests passed.")
 	quit(0)

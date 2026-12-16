@@ -22,6 +22,15 @@ func set_cues_muted(value: bool) -> void:
 	queue_redraw()
 
 
+func set_gameplay_enabled(enabled: bool) -> void:
+	if not enabled:
+		for index in _touch_roles.keys():
+			_end_touch(index)
+	visible = enabled and OS.has_feature("mobile")
+	set_process_input(visible)
+	queue_redraw()
+
+
 func _ready() -> void:
 	add_to_group("mobile_controls")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

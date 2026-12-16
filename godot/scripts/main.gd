@@ -45,6 +45,12 @@ var _upgrade_selection_active: bool = false
 var _upgrade_overlay: ColorRect
 var _upgrade_heading: Label
 var _upgrade_choice_container: HBoxContainer
+var _restart_open: Button
+var _restart_row: HBoxContainer
+var _restart_armed: bool = false
+var _restart_queued: bool = false
+var _pre_upgrade_mouse_mode: Input.MouseMode
+const RESTART_MUTE_META: StringName = &"arena_zero_restart_mute"
 
 
 func _ready() -> void:
@@ -73,6 +79,10 @@ func _ready() -> void:
 
 	_target = _create_target()
 	_build_hud()
+	var tree := get_tree()
+	if tree.has_meta(RESTART_MUTE_META):
+		_set_cues_muted(bool(tree.get_meta(RESTART_MUTE_META)))
+		tree.remove_meta(RESTART_MUTE_META)
 	_spawn_wave()
 
 
@@ -82,6 +92,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_has_game_focus = false
 		_relay_result_remaining = 0.0
+		if _restart_armed and not _restart_queued:
+			_set_restart_confirmation(false)
 		_encounter_cues.set_focused(false)
 		if _player != null and _relay_zone != null:
 			_update_relay_link(0.0)
@@ -102,8 +114,12 @@ func _on_misc_mobile_action(action: String) -> void:
 
 
 func _toggle_cues() -> void:
-	_encounter_cues.set_muted(not _encounter_cues.muted)
-	_mobile_controls.set_cues_muted(_encounter_cues.muted)
+	_set_cues_muted(not _encounter_cues.muted)
+
+
+func _set_cues_muted(value: bool) -> void:
+	_encounter_cues.set_muted(value)
+	_mobile_controls.set_cues_muted(value)
 	if _cue_label != null:
 		_cue_label.text = "M  //  CUES OFF" if _encounter_cues.muted else "M  //  CUES ON"
 
@@ -495,6 +511,74 @@ func _build_upgrade_overlay(hud_layer: CanvasLayer) -> void:
 	_upgrade_choice_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.add_child(_upgrade_choice_container)
 
+	_restart_open = _add_restart_button(layout, "RestartRun", "RESTART RUN", _request_restart)
+	_restart_row = HBoxContainer.new()
+	_restart_row.name = "RestartConfirmation"
+	_restart_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_restart_row.add_theme_constant_override("separation", 24)
+	layout.add_child(_restart_row)
+	_add_restart_button(_restart_row, "KeepRun", "KEEP RUN", _set_restart_confirmation.bind(false))
+	_add_restart_button(_restart_row, "ConfirmRestart", "START AGAIN", _confirm_restart)
+	_restart_row.hide()
+
+
+func _add_restart_button(parent: Control, node_name: String, label_text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.name = node_name
+	button.text = label_text
+	button.custom_minimum_size = Vector2(190.0, 52.0)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+func _set_restart_confirmation(armed: bool) -> void:
+	_restart_armed = armed
+	_upgrade_choice_container.visible = not armed
+	_restart_open.visible = not armed
+	_restart_row.visible = armed
+	_upgrade_heading.text = "RESTART? CURRENT RUN WILL BE LOST" if armed else "WAVE %02d CLEARED // SELECT ONE UPGRADE" % _wave_number
+
+
+func _request_restart() -> void:
+	if _upgrade_selection_active and not _restart_queued and _has_game_focus:
+		_set_restart_confirmation(true)
+
+
+func _confirm_restart() -> void:
+	if not _upgrade_selection_active or not _restart_armed or _restart_queued or not _has_game_focus:
+		return
+	_restart_queued = true
+	_reload_run.call_deferred()
+
+
+func _reload_run() -> void:
+	var tree := get_tree()
+	if tree.current_scene != self:
+		_restart_queued = false
+		_set_restart_confirmation(false)
+		return
+	tree.set_meta(RESTART_MUTE_META, _encounter_cues.muted)
+	var error := tree.reload_current_scene()
+	if error != OK:
+		tree.remove_meta(RESTART_MUTE_META)
+		_restart_queued = false
+		_set_restart_confirmation(false)
+		_upgrade_heading.text = "RESTART UNAVAILABLE // SELECT ONE UPGRADE"
+
+
+func _set_upgrade_input(active: bool) -> void:
+	_mobile_controls.set_gameplay_enabled(not active)
+	_player.set_process_unhandled_input(not active)
+	if DisplayServer.get_name() == "headless" or OS.has_feature("mobile"):
+		return
+	if active:
+		_pre_upgrade_mouse_mode = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		Input.mouse_mode = _pre_upgrade_mouse_mode
+
 
 func _show_upgrade_selection() -> void:
 	if _upgrade_selection_active or _player == null:
@@ -503,7 +587,8 @@ func _show_upgrade_selection() -> void:
 	_intermission_remaining = -1.0
 	_player.set_physics_process(false)
 	_upgrade_overlay.visible = true
-	_upgrade_heading.text = "WAVE %02d CLEARED // SELECT ONE UPGRADE" % _wave_number
+	_set_restart_confirmation(false)
+	_set_upgrade_input(true)
 	for child in _upgrade_choice_container.get_children():
 		child.queue_free()
 	var owned: Dictionary = _player.call("get_owned_upgrades")
@@ -516,6 +601,7 @@ func _show_upgrade_selection() -> void:
 	if choices.is_empty():
 		_upgrade_overlay.visible = false
 		_upgrade_selection_active = false
+		_set_upgrade_input(false)
 		_intermission_remaining = 3.0
 		if float(_player.get("health")) > 0.0:
 			_player.set_physics_process(true)
@@ -546,12 +632,13 @@ func _show_upgrade_selection() -> void:
 
 
 func _on_upgrade_selected(upgrade_id: String) -> void:
-	if not _upgrade_selection_active or _player == null:
+	if not _upgrade_selection_active or _player == null or _restart_armed or _restart_queued:
 		return
 	if not bool(_player.call("apply_upgrade", upgrade_id)):
 		return
 	_upgrade_overlay.visible = false
 	_upgrade_selection_active = false
+	_set_upgrade_input(false)
 	_intermission_remaining = 3.0
 	if float(_player.get("health")) > 0.0:
 		_player.set_physics_process(true)

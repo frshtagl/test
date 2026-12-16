@@ -16,6 +16,10 @@ func _ready() -> void:
 	_upgrade_sound = build_sound(true)
 
 
+func _exit_tree() -> void:
+	stop()
+
+
 func set_muted(value: bool) -> void:
 	muted = value
 	if muted:

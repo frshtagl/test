@@ -79,3 +79,10 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Mounted under the existing enemy visual transform. Controller, enemy health and attack behavior, collision and combat hit-zone code are unchanged. The existing Android APK remains the earlier exact snapshot, not a build of these assets.
 - Official Godot 4.8 editor import and headless gameplay tests cover live role mounts and visual-only nodes. Browser smoke and whitespace checks also passed. Side/rear readability and cost on a physical device still need a rendered run.
 - Next: implement and verify the replay flow, then consider previewing silhouettes before advancing to a full character rig.
+
+### 10 — Confirmed restart between waves
+
+- Added **Restart Run** to the shared upgrade screen. **Keep Run** restores the same upgrade choices; **Start Again** loads a fresh arena, wave one, clean upgrades and an unused Relay Link. Only the current session's cue mute choice carries across. The outgoing scene stops its cue audio before disposal. Clearing a wave still leads to the same upgrade and countdown when restart is not used.
+- The upgrade screen releases held touch actions and suspends gameplay input. Desktop frees the pointer during the menu and restores its previous mode when play resumes. Backgrounding disarms an unconfirmed restart. No new binding or control over the combat HUD.
+- Official Godot 4.8 headless editor import and gameplay smoke passed, including a real SceneTree reload, cancellation, blocked unarmed confirmation, held-touch release and fresh run state. Browser smoke and diff checks passed. APK snapshot 8257ff1 predates this change. Desktop pointer/touch behavior still needs a rendered playtest.
+- Next: broaden device-ready presentation or encounter variety without rebuilding the published APK unless requested.
