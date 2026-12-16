@@ -128,3 +128,9 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Named hip, knee and shoulder pivots drive a subtle idle and directional stepping using actual planar displacement. The rig has no root motion, hit rules or collision. The existing Scout's dimensions, health and telegraph stay authoritative, and chest damage tint is per instance.
 - Godot 4.8 headless import and live-scene tests verified the model mounts, independent materials, idle/stepping/settling and unchanged hit zones. Browser smoke and diff checks passed. No rendered gait review, authored skeletal GLB, device animation test or APK export. This is the first animated character pass, not a final production asset.
 - Next: use the available Blender CLI to check the silhouette and prototype a reusable DCC skeletal export, or capture rendered evidence before expanding to the other robot roles.
+
+### 17 — Reproducible Scout art proof
+
+- Exported the actual live Scout visual subtree in two static poses from Godot 4.8, with all 20 mesh nodes including the rear pack, then rendered front stride and rear idle views in Blender 4.3.2. [Images, reproduction instructions, and review notes](art/SCOUT_STUDIO_PROOF.md) are in the repo. Both images were inspected.
+- The visor and rear spine distinguish the two angles, but the render exposed a floating-head gap and boxy shoulders and boots. Start the next art pass at the neck bearing and sleeve/boot edges, not another archetype.
+- Clean Godot import and gameplay suite, browser smoke, and diff checks passed. This is an offline render of runtime geometry with review lighting, not a game screenshot, continuous-animation review, skinned rig, device run, or new APK.
