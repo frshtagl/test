@@ -1,0 +1,194 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/scout_articulation.gd" id="1_articulation"]
+
+[sub_resource type="StandardMaterial3D" id="Ceramic"]
+albedo_color = Color(0.16, 0.33, 0.39, 1)
+metallic = 0.43
+roughness = 0.39
+
+[sub_resource type="StandardMaterial3D" id="Graphite"]
+albedo_color = Color(0.037, 0.054, 0.069, 1)
+metallic = 0.62
+roughness = 0.46
+
+[sub_resource type="StandardMaterial3D" id="Titanium"]
+albedo_color = Color(0.3, 0.39, 0.43, 1)
+metallic = 0.7
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="Cyan"]
+albedo_color = Color(0.17, 0.76, 0.89, 1)
+metallic = 0.18
+roughness = 0.42
+emission_enabled = true
+emission = Color(0.17, 0.76, 0.89, 1)
+emission_energy_multiplier = 0.72
+
+[sub_resource type="CylinderMesh" id="Mesh_Chest"]
+material = SubResource("Ceramic")
+top_radius = 0.23
+bottom_radius = 0.34
+height = 0.57
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Mesh_Face"]
+material = SubResource("Graphite")
+top_radius = 0.17
+bottom_radius = 0.24
+height = 0.37
+radial_segments = 6
+rings = 1
+
+[sub_resource type="BoxMesh" id="Mesh_Waist"]
+material = SubResource("Titanium")
+size = Vector3(0.38, 0.15, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh_Lens"]
+material = SubResource("Cyan")
+size = Vector3(0.35, 0.052, 0.043)
+
+[sub_resource type="BoxMesh" id="Mesh_Core"]
+material = SubResource("Cyan")
+size = Vector3(0.125, 0.115, 0.034)
+
+[sub_resource type="BoxMesh" id="Mesh_UpperArm"]
+material = SubResource("Titanium")
+size = Vector3(0.14, 0.27, 0.165)
+
+[sub_resource type="BoxMesh" id="Mesh_Wrist"]
+material = SubResource("Ceramic")
+size = Vector3(0.17, 0.23, 0.19)
+
+[sub_resource type="BoxMesh" id="Mesh_UpperLeg"]
+material = SubResource("Graphite")
+size = Vector3(0.175, 0.34, 0.19)
+
+[sub_resource type="BoxMesh" id="Mesh_Shin"]
+material = SubResource("Ceramic")
+size = Vector3(0.17, 0.315, 0.18)
+
+[sub_resource type="BoxMesh" id="Mesh_Foot"]
+material = SubResource("Graphite")
+size = Vector3(0.19, 0.093, 0.31)
+
+[sub_resource type="CylinderMesh" id="Mesh_KneePin"]
+material = SubResource("Titanium")
+top_radius = 0.082
+bottom_radius = 0.082
+height = 0.19
+radial_segments = 10
+rings = 1
+
+[node name="ScoutArticulated" type="Node3D"]
+script = ExtResource("1_articulation")
+
+[node name="Chassis" type="Node3D" parent="."]
+
+[node name="ChestArmour" type="MeshInstance3D" parent="Chassis"]
+position = Vector3(0, 0.13, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_Chest")
+
+[node name="Pelvis" type="MeshInstance3D" parent="Chassis"]
+position = Vector3(0, -0.21, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_Waist")
+
+[node name="SensorHead" type="Node3D" parent="Chassis"]
+position = Vector3(0, 0.72, 0)
+
+[node name="Helmet" type="MeshInstance3D" parent="Chassis/SensorHead"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 3.14159265)
+cast_shadow = 0
+mesh = SubResource("Mesh_Face")
+
+[node name="Visor" type="MeshInstance3D" parent="Chassis/SensorHead"]
+position = Vector3(0, 0.03, -0.235)
+cast_shadow = 0
+mesh = SubResource("Mesh_Lens")
+
+[node name="Core" type="MeshInstance3D" parent="Chassis"]
+position = Vector3(0, 0.077, -0.299)
+cast_shadow = 0
+mesh = SubResource("Mesh_Core")
+
+[node name="ShoulderL" type="Node3D" parent="Chassis"]
+position = Vector3(-0.31, 0.26, 0)
+
+[node name="UpperArm" type="MeshInstance3D" parent="Chassis/ShoulderL"]
+position = Vector3(-0.04, -0.12, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_UpperArm")
+
+[node name="Wrist" type="MeshInstance3D" parent="Chassis/ShoulderL"]
+position = Vector3(-0.04, -0.35, -0.015)
+cast_shadow = 0
+mesh = SubResource("Mesh_Wrist")
+
+[node name="HipL" type="Node3D" parent="."]
+position = Vector3(-0.158, -0.235, 0)
+
+[node name="UpperLeg" type="MeshInstance3D" parent="HipL"]
+position = Vector3(0, -0.151, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_UpperLeg")
+
+[node name="Knee" type="Node3D" parent="HipL"]
+position = Vector3(0, -0.361, 0)
+
+[node name="Pin" type="MeshInstance3D" parent="HipL/Knee"]
+rotation = Vector3(0, 0, 1.5707963)
+cast_shadow = 0
+mesh = SubResource("Mesh_KneePin")
+
+[node name="Shin" type="MeshInstance3D" parent="HipL/Knee"]
+position = Vector3(0, -0.142, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_Shin")
+
+[node name="Foot" type="MeshInstance3D" parent="HipL/Knee"]
+position = Vector3(0, -0.359, -0.048)
+cast_shadow = 0
+mesh = SubResource("Mesh_Foot")
+
+[node name="ShoulderR" type="Node3D" parent="Chassis"]
+position = Vector3(0.31, 0.26, 0)
+
+[node name="UpperArm" type="MeshInstance3D" parent="Chassis/ShoulderR"]
+position = Vector3(0.04, -0.12, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_UpperArm")
+
+[node name="Wrist" type="MeshInstance3D" parent="Chassis/ShoulderR"]
+position = Vector3(0.04, -0.35, -0.015)
+cast_shadow = 0
+mesh = SubResource("Mesh_Wrist")
+
+[node name="HipR" type="Node3D" parent="."]
+position = Vector3(0.158, -0.235, 0)
+
+[node name="UpperLeg" type="MeshInstance3D" parent="HipR"]
+position = Vector3(0, -0.151, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_UpperLeg")
+
+[node name="Knee" type="Node3D" parent="HipR"]
+position = Vector3(0, -0.361, 0)
+
+[node name="Pin" type="MeshInstance3D" parent="HipR/Knee"]
+rotation = Vector3(0, 0, 1.5707963)
+cast_shadow = 0
+mesh = SubResource("Mesh_KneePin")
+
+[node name="Shin" type="MeshInstance3D" parent="HipR/Knee"]
+position = Vector3(0, -0.142, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_Shin")
+
+[node name="Foot" type="MeshInstance3D" parent="HipR/Knee"]
+position = Vector3(0, -0.359, -0.048)
+cast_shadow = 0
+mesh = SubResource("Mesh_Foot")

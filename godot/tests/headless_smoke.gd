@@ -527,6 +527,33 @@ func _run_tests() -> void:
 		archetype_counts[label] = int(archetype_counts.get(label, 0)) + 1
 	if not _check(int(archetype_counts.get("SCOUT", 0)) == 2 and int(archetype_counts.get("GUNNER", 0)) == 1 and int(archetype_counts.get("HEAVY", 0)) == 1, "Wave one should contain the designed Scout/Gunner/Heavy composition."):
 		return
+	var scout_a := game.get_node("SCOUT_W01_01") as Node3D
+	var scout_b := game.get_node("SCOUT_W01_02") as Node3D
+	var rig_a := scout_a.get_node_or_null("VisualRoot/ScoutArticulated") as Node3D
+	var rig_b := scout_b.get_node_or_null("VisualRoot/ScoutArticulated") as Node3D
+	if not _check(rig_a != null and rig_b != null and not scout_a.has_node("VisualRoot/ArmouredTorso") and game.has_node("GUNNER_W01_03/VisualRoot/ArmouredTorso"), "Only Scouts should switch to the new scene."):
+		return
+	var scout_material_a := (rig_a.get_node("Chassis/ChestArmour") as MeshInstance3D).material_override
+	var scout_material_b := (rig_b.get_node("Chassis/ChestArmour") as MeshInstance3D).material_override
+	if not _check(rig_a.find_children("*", "MeshInstance3D", true, false).size() == 17 and rig_a.find_children("*", "CollisionObject3D", true, false).is_empty() and scout_material_a != scout_material_b, "Scout visuals must be collision-free with independent combat tint material."):
+		return
+	var hit_zones_before: Dictionary = scout_a.call("get_hit_target")
+	var hip_l := rig_a.get_node("HipL") as Node3D
+	var hip_r := rig_a.get_node("HipR") as Node3D
+	var other_hip := rig_b.get_node("HipL") as Node3D
+	var other_before: Vector3 = other_hip.rotation
+	for i in 20:
+		rig_a.call("animate_motion", 0.05, Vector2.ZERO)
+	if not _check(absf(rig_a.get_node("Chassis").position.y) > 0.0 and hip_l.rotation.is_zero_approx(), "At rest the Scout should breathe mechanically without stepping."):
+		return
+	for i in 8:
+		rig_a.call("animate_motion", 0.05, Vector2(0.0, -4.7))
+	if not _check(absf(hip_l.rotation.x) > 0.02 and is_equal_approx(hip_l.rotation.x, -hip_r.rotation.x), "The moving legs should step in opposite phase."):
+		return
+	for i in 20:
+		rig_a.call("animate_motion", 0.05, Vector2.ZERO)
+	if not _check(hip_l.rotation.is_zero_approx() and other_hip.rotation.is_equal_approx(other_before) and scout_a.call("get_hit_target") == hit_zones_before, "Gait must settle and leave other Scouts and hit zones untouched."):
+		return
 	var mobile_controls: Node = game.get_node("MobileHUD/TouchControls")
 	var mobile_buttons: Dictionary = mobile_controls.call("_get_button_rects")
 	var cue_audio := game.get_node("EncounterCues") as AudioStreamPlayer

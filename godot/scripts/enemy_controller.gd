@@ -6,6 +6,9 @@ signal died(enemy: Node)
 const TacticalAIScript = preload("res://scripts/tactical_ai.gd")
 const SquadTacticsScript = preload("res://scripts/squad_tactics.gd")
 
+const ScoutArticulationScript = preload("res://scripts/scout_articulation.gd")
+const SCOUT_ART: PackedScene = preload("res://assets/robots/scout_articulated.tscn")
+
 const ROLE_PACKS: Dictionary = {
 	"scout": preload("res://assets/robots/scout_relay_pack.tscn"),
 	"gunner": preload("res://assets/robots/gunner_relay_pack.tscn"),
@@ -70,6 +73,7 @@ var _accent_material: StandardMaterial3D
 var _telegraph_indicator: MeshInstance3D
 var _collision: CollisionShape3D
 var _visual_root: Node3D
+var _scout_art: ScoutArticulationScript
 var _gravity: float = 22.0
 var _is_dead: bool = false
 var _is_telegraphing: bool = false
@@ -187,6 +191,10 @@ func _physics_process(delta: float) -> void:
 		_brain["stuck_time"] = 0.0
 	_brain["last_position"] = actual_position
 	_face_target_or_velocity(desired_direction)
+	if _scout_art != null and dt > 0.0:
+		var actual_delta: Vector2 = actual_position - position_2d
+		var local_motion: Vector3 = global_transform.basis.orthonormalized().inverse() * Vector3(actual_delta.x, 0.0, actual_delta.y) / dt
+		_scout_art.animate_motion(dt, Vector2(local_motion.x, local_motion.z))
 
 
 func _target_point() -> Vector2:
@@ -244,34 +252,40 @@ func _build_character() -> void:
 	_accent_material = _make_material(profile["accent"], 0.45, 0.28, profile["accent"])
 	var dark_material := _make_material(Color(0.025, 0.045, 0.06), 0.82, 0.3, Color(0.0, 0.08, 0.1))
 
-	var torso := CapsuleMesh.new()
-	torso.radius = 0.35 if archetype != "heavy" else 0.46
-	torso.height = 1.05 if archetype != "heavy" else 1.28
-	_add_mesh(_visual_root, "ArmouredTorso", torso, _body_material, Vector3(0.0, 0.0, 0.0))
+	if archetype == "scout":
+		_scout_art = SCOUT_ART.instantiate() as ScoutArticulationScript
+		_visual_root.add_child(_scout_art)
+		var armour := _scout_art.get_node("Chassis/ChestArmour") as MeshInstance3D
+		armour.material_override = _body_material
+	else:
+		var torso := CapsuleMesh.new()
+		torso.radius = 0.35 if archetype != "heavy" else 0.46
+		torso.height = 1.05 if archetype != "heavy" else 1.28
+		_add_mesh(_visual_root, "ArmouredTorso", torso, _body_material, Vector3(0.0, 0.0, 0.0))
 
-	var head := SphereMesh.new()
-	head.radius = 0.245 if archetype != "heavy" else 0.29
-	head.height = head.radius * 2.0
-	_add_mesh(_visual_root, "Helmet", head, dark_material, Vector3(0.0, 0.72, 0.0))
+		var head := SphereMesh.new()
+		head.radius = 0.245 if archetype != "heavy" else 0.29
+		head.height = head.radius * 2.0
+		_add_mesh(_visual_root, "Helmet", head, dark_material, Vector3(0.0, 0.72, 0.0))
 
-	var visor := BoxMesh.new()
-	visor.size = Vector3(0.34, 0.075, 0.055)
-	_add_mesh(_visual_root, "Visor", visor, _accent_material, Vector3(0.0, 0.75, -0.215))
+		var visor := BoxMesh.new()
+		visor.size = Vector3(0.34, 0.075, 0.055)
+		_add_mesh(_visual_root, "Visor", visor, _accent_material, Vector3(0.0, 0.75, -0.215))
 
-	var shoulders := BoxMesh.new()
-	shoulders.size = Vector3(0.96, 0.24, 0.42) if archetype != "heavy" else Vector3(1.32, 0.36, 0.62)
-	_add_mesh(_visual_root, "ShoulderArmour", shoulders, dark_material, Vector3(0.0, 0.38, 0.0))
+		var shoulders := BoxMesh.new()
+		shoulders.size = Vector3(0.96, 0.24, 0.42) if archetype != "heavy" else Vector3(1.32, 0.36, 0.62)
+		_add_mesh(_visual_root, "ShoulderArmour", shoulders, dark_material, Vector3(0.0, 0.38, 0.0))
 
-	var chest_core := SphereMesh.new()
-	chest_core.radius = 0.12 if archetype != "heavy" else 0.17
-	chest_core.height = chest_core.radius * 2.0
-	_add_mesh(_visual_root, "PowerCore", chest_core, _accent_material, Vector3(0.0, 0.12, -0.32))
+		var chest_core := SphereMesh.new()
+		chest_core.radius = 0.12 if archetype != "heavy" else 0.17
+		chest_core.height = chest_core.radius * 2.0
+		_add_mesh(_visual_root, "PowerCore", chest_core, _accent_material, Vector3(0.0, 0.12, -0.32))
 
-	for side in [-1.0, 1.0]:
-		var leg := CapsuleMesh.new()
-		leg.radius = 0.15 if archetype != "heavy" else 0.21
-		leg.height = 0.72
-		_add_mesh(_visual_root, "Leg_%s" % str(side), leg, dark_material, Vector3(side * 0.2, -0.58, 0.0))
+		for side in [-1.0, 1.0]:
+			var leg := CapsuleMesh.new()
+			leg.radius = 0.15 if archetype != "heavy" else 0.21
+			leg.height = 0.72
+			_add_mesh(_visual_root, "Leg_%s" % str(side), leg, dark_material, Vector3(side * 0.2, -0.58, 0.0))
 
 	var pack_scene: PackedScene = ROLE_PACKS[archetype]
 	var pack := pack_scene.instantiate() as Node3D

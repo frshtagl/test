@@ -121,3 +121,10 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - The entire assembly stays within 0.45 m of the west wall. No new physics, navigation blockers, dynamic lighting, textures, or game behavior. The status lens is decorative; this is not another interactable.
 - Godot 4.8 headless checks load the live instance and verify heading, wall-side bounds, shadow flags, and three adjacent walkable samples. Browser smoke and diff checks likewise passed. No rendered composition, device performance or new APK was claimed.
 - Next: consider making the opposite side distinct, or a verified visual capture that shows how these landmarks read together.
+
+### 16 — Articulated Scout body, first pass
+
+- Replaced the Scout's generic blockout with an original angular chassis, cyan sensor visor and 17-part articulated model. It retains the earlier back pack. Gunner and Heavy have not been rerigged.
+- Named hip, knee and shoulder pivots drive a subtle idle and directional stepping using actual planar displacement. The rig has no root motion, hit rules or collision. The existing Scout's dimensions, health and telegraph stay authoritative, and chest damage tint is per instance.
+- Godot 4.8 headless import and live-scene tests verified the model mounts, independent materials, idle/stepping/settling and unchanged hit zones. Browser smoke and diff checks passed. No rendered gait review, authored skeletal GLB, device animation test or APK export. This is the first animated character pass, not a final production asset.
+- Next: use the available Blender CLI to check the silhouette and prototype a reusable DCC skeletal export, or capture rendered evidence before expanding to the other robot roles.
