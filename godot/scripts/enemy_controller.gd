@@ -7,6 +7,7 @@ const TacticalAIScript = preload("res://scripts/tactical_ai.gd")
 const SquadTacticsScript = preload("res://scripts/squad_tactics.gd")
 
 const ScoutArticulationScript = preload("res://scripts/scout_articulation.gd")
+const GUNNER_ART: PackedScene = preload("res://assets/robots/gunner_armour.tscn")
 const SCOUT_ART: PackedScene = preload("res://assets/robots/scout_articulated.tscn")
 
 const ROLE_PACKS: Dictionary = {
@@ -257,6 +258,11 @@ func _build_character() -> void:
 		_visual_root.add_child(_scout_art)
 		var armour := _scout_art.get_node("Chassis/ChestArmour") as MeshInstance3D
 		armour.material_override = _body_material
+	elif archetype == "gunner":
+		var gunner_art := GUNNER_ART.instantiate() as Node3D
+		_visual_root.add_child(gunner_art)
+		var shell := gunner_art.get_node("TorsoShell") as MeshInstance3D
+		shell.material_override = _body_material
 	else:
 		var torso := CapsuleMesh.new()
 		torso.radius = 0.35 if archetype != "heavy" else 0.46

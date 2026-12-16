@@ -547,7 +547,21 @@ func _run_tests() -> void:
 	var scout_b := game.get_node("SCOUT_W01_02") as Node3D
 	var rig_a := scout_a.get_node_or_null("VisualRoot/ScoutArticulated") as Node3D
 	var rig_b := scout_b.get_node_or_null("VisualRoot/ScoutArticulated") as Node3D
-	if not _check(rig_a != null and rig_b != null and not scout_a.has_node("VisualRoot/ArmouredTorso") and game.has_node("GUNNER_W01_03/VisualRoot/ArmouredTorso"), "Only Scouts should switch to the new scene."):
+	if not _check(rig_a != null and rig_b != null and not scout_a.has_node("VisualRoot/ArmouredTorso") and game.has_node("HEAVY_W01_04/VisualRoot/ArmouredTorso"), "Scouts should keep articulation and Heavy should retain its original blockout."):
+		return
+
+	var gunner := game.get_node("GUNNER_W01_03") as Node3D
+	var gunner_art := gunner.get_node_or_null("VisualRoot/GunnerArmour") as Node3D
+	if not _check(gunner_art != null and not gunner.has_node("VisualRoot/ArmouredTorso") and gunner_art.find_children("*", "CollisionObject3D", true, false).is_empty() and gunner_art.find_children("*", "Light3D", true, false).is_empty(), "Gunner should mount the original visual-only shell instead of the blockout."):
+		return
+	var gunner_zones: Array = gunner.call("get_hit_target")["zones"]
+	var helmet := gunner_art.get_node("WedgeHelmet") as MeshInstance3D
+	var lens_l := gunner_art.get_node("LeftOptic") as MeshInstance3D
+	var lens_r := gunner_art.get_node("RightOptic") as MeshInstance3D
+	var gunner_capsule := (gunner.get_node("CollisionShape3D") as CollisionShape3D).shape as CapsuleShape3D
+	if not _check(gunner_art.get_child_count() == 15 and lens_l.mesh == lens_r.mesh and lens_l.position.x < 0.0 and lens_r.position.x > 0.0, "Gunner should have a matched pair of front optics within the fixed body-node budget."):
+		return
+	if not _check(helmet.global_position.is_equal_approx(gunner_zones[0]["center"]) and is_equal_approx(gunner_capsule.radius, 0.39) and is_equal_approx(gunner_capsule.height, 1.8), "Gunner helmet must align to the existing head center without changing its movement capsule."):
 		return
 	var scout_material_a := (rig_a.get_node("Chassis/ChestArmour") as MeshInstance3D).material_override
 	var scout_material_b := (rig_b.get_node("Chassis/ChestArmour") as MeshInstance3D).material_override

@@ -77,3 +77,6 @@ Do not import scraped or unlicensed models, textures, sound effects or music. Re
 
 ### Segmented cover trim
 - `environment/segmented_cover_trim.tscn`: original pattern of four steel face panels and one ceramic top strip. The authored unit-cube pattern scales to each existing barricade collider, shares two mesh resources, and inherits the frame's visibility. No third-party files, physics, shadows or lights.
+
+### Gunner armour
+- `robots/gunner_armour.tscn`: original editable rigid shell with slab shoulders, narrow twin amber optics and reinforced shins. Fifteen mesh nodes reuse the existing original chamfer array mesh plus a common lens and short neck bearing. No external assets, lights, colliders or new animation. The existing role pack and telegraph remain separate.
