@@ -191,3 +191,8 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Reran the matched [role lineup](art/ROBOT_ROLE_LINEUP.md#pass-2-heavys-plate-shell) with 70 source meshes. The full red optic is now visible; the frontal shoulder silhouette stays noticeably wider than the other two robots. Kept the old image for comparison.
 - Godot 4.8 import, static export and gameplay smoke, plus browser smoke and diff checks passed. Only proof tooling and review assets changed. The installed APK predates the three updated bodies; no device or lighting result is implied.
 - Next priority: stage a locked review snapshot and a short acceptance checklist for the first fresh Android test, rather than increasing mesh counts before measuring.
+
+### 28 — Pinned Android handoff
+
+- Pinned `e67819a` for the next debug export and added the [candidate acceptance checklist](ARENA_ZERO_ANDROID_REVIEW_CANDIDATE.md). Separates the earlier installable build from the later source and calls out checks for robot readability, reserves, restart and local records.
+- Rechecked the earlier APK artifact metadata: exact commit `8257ff1`, available through December 30 at 05:31 UTC. Docs only; no new workflow run, signing changes or device tests.
