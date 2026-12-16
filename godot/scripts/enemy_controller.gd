@@ -6,6 +6,12 @@ signal died(enemy: Node)
 const TacticalAIScript = preload("res://scripts/tactical_ai.gd")
 const SquadTacticsScript = preload("res://scripts/squad_tactics.gd")
 
+const ROLE_PACKS: Dictionary = {
+	"scout": preload("res://assets/robots/scout_relay_pack.tscn"),
+	"gunner": preload("res://assets/robots/gunner_relay_pack.tscn"),
+	"heavy": preload("res://assets/robots/heavy_relay_pack.tscn"),
+}
+
 const ARCHETYPES: Dictionary = {
 	"scout": {
 		"label": "SCOUT",
@@ -267,9 +273,10 @@ func _build_character() -> void:
 		leg.height = 0.72
 		_add_mesh(_visual_root, "Leg_%s" % str(side), leg, dark_material, Vector3(side * 0.2, -0.58, 0.0))
 
-	var backpack := BoxMesh.new()
-	backpack.size = Vector3(0.48, 0.48, 0.28) if archetype != "heavy" else Vector3(0.7, 0.72, 0.42)
-	_add_mesh(_visual_root, "PowerPack", backpack, _body_material, Vector3(0.0, 0.18, 0.31))
+	var pack_scene: PackedScene = ROLE_PACKS[archetype]
+	var pack := pack_scene.instantiate() as Node3D
+	pack.name = "RolePack"
+	_visual_root.add_child(pack)
 
 	if archetype != "scout":
 		var barrel := BoxMesh.new()

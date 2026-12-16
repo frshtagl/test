@@ -72,3 +72,10 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Branch-only trigger commit `8257ff1` launched [GitHub Actions run 49726984707](https://github.com/frshtagl/test/actions/runs/49726984707). It only matches changes to the Android debug workflow file on the review branch; ordinary game commits do not trigger another APK build. No PR, deploy, release signing or main changes.
 - The exact snapshot exported and uploaded an ARM64 debug APK. Confirmed archive integrity, Android API 24 minimum and 36 target, package ID and v2/v3 signatures in the successful job. [Download the artifact](https://github.com/frshtagl/test/actions/runs/49726984707/artifacts/16965728440); follow the [physical-device smoke checklist](ARENA_ZERO_ANDROID_DEVICE_SMOKE.md). This is not a device test or FPS claim.
 - This pass changes documentation only. Next: keep the APK snapshot reproducible while improving replay or original assets on the review branch.
+
+### 09 — Distinct robot rear silhouettes
+
+- Replaced the generic rear box with original, editable native scenes: a Scout fin, paired Gunner cassettes and a broad Heavy pack with two horizontal status bars. Shape as well as color distinguishes each role. Three to five simple meshes per pack, mirrored pieces share geometry, no lights, shadows or physics. This is a visual iteration, not a rig or animation pass.
+- Mounted under the existing enemy visual transform. Controller, enemy health and attack behavior, collision and combat hit-zone code are unchanged. The existing Android APK remains the earlier exact snapshot, not a build of these assets.
+- Official Godot 4.8 editor import and headless gameplay tests cover live role mounts and visual-only nodes. Browser smoke and whitespace checks also passed. Side/rear readability and cost on a physical device still need a rendered run.
+- Next: implement and verify the replay flow, then consider previewing silhouettes before advancing to a full character rig.

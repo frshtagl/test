@@ -471,6 +471,13 @@ func _run_tests() -> void:
 	var archetype_counts: Dictionary = {}
 	for hostile in hostile_list:
 		var label: String = str(hostile.call("get_archetype_label"))
+		var pack := hostile.get_node_or_null("VisualRoot/RolePack") as Node3D
+		var distinctive_parts: Dictionary = {"SCOUT": "RaisedFin", "GUNNER": "RightCassette", "HEAVY": "UpperBar"}
+		if not _check(pack != null and pack.has_node(distinctive_parts.get(label, "Unknown")) and pack.get_child_count() <= 5 and not hostile.has_node("VisualRoot/PowerPack"), "Live robots should mount the distinct role asset instead of the old box."):
+			return
+		for part in pack.get_children():
+			if not _check(part is MeshInstance3D and part.mesh != null and part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Role packs should contain only visual meshes with no shadow passes."):
+				return
 		archetype_counts[label] = int(archetype_counts.get(label, 0)) + 1
 	if not _check(int(archetype_counts.get("SCOUT", 0)) == 2 and int(archetype_counts.get("GUNNER", 0)) == 1 and int(archetype_counts.get("HEAVY", 0)) == 1, "Wave one should contain the designed Scout/Gunner/Heavy composition."):
 		return
