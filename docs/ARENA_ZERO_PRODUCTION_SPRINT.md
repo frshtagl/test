@@ -163,3 +163,8 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Replaced the plain faces of the four destructible crates with an original kit: recessed steel faces, centre seams, a ceramic top strip, and the original frame with its damage tint. The same five-piece trim scene scales to all four crate sizes.
 - Visuals fit within the unchanged collider and disappear when their parent frame is hidden on destruction. No change to damage, obstacle registration or encounter rules. Godot 4.8 import and live regression tests confirmed fit, intact/critical visibility, disappearance on destruction and removal from navigation. Legacy browser smoke and diff checks passed.
 - No new APK, render or device check. Next: inspect cover in an eye-height render against the original arena proof before adding any more trim.
+
+### 23 — Controlled barricade art comparison
+
+- Rendered the scenes before and after the barricade pass from the same eye-height camera and review lighting. The [comparison](art/RELAY_01_ENVIRONMENT_PROOF.md#barricade-comparison) shows the front seams and amber top edges at a glance, with no material change to the overall silhouette. The geometry exports had 106 and 126 visible mesh nodes respectively, as expected for four five-piece kits.
+- Both static exports, current Godot headless smoke, browser smoke, and diff checks passed. Runtime game files, APK and device verification are unchanged. Prioritize a distinguishable Gunner or Heavy body next rather than another unchanged-lighting render.

@@ -34,3 +34,19 @@ blender --background --threads 4 --python-exit-code 1 --python tools/art/render_
 ```
 
 The three cassettes and their amber rails read as one fixture, but it occupies a small part of a long wall. The dark ID plate is expected here: native Label3D text is not in the export. The image uses an extra Blender fill to review the asset, so it cannot establish in-game brightness. Preserve that distinction and prioritize the bland central cover before adding more fixtures to this wall.
+
+## Barricade comparison
+
+| Plain barricade at `c6401a5` | Segmented shell at `04906d8` |
+| --- | --- |
+| ![Plain metal block from the south approach](relay01-cover-before.jpg) | ![Segmented cover from the same south approach](relay01-cover-after.jpg) |
+
+Both views use the same camera at 1.66 m, the same review lights, and live exported arena geometry. The only runtime difference between the two commits is the cover pass. For an exact comparison, use separate checkouts of the two revisions, copy this revision's `godot/tools/export_relay_proof.gd` into each checkout, and run the same Godot import and GLB export from each project root. Render each GLB with this revision's Blender tool and the `cover` camera:
+
+```sh
+blender --background --threads 3 --python-exit-code 1 --python tools/art/render_relay_proof.py -- /tmp/cover-after.glb docs/art/relay01-cover-after.jpg cover
+```
+
+This is a geometry comparison, not a screenshot or a check of Godot's damage glow, touch UI, or phone GPU.
+
+The center seam and top strip are visible at a glance from the same approach. The panels still read as flat inserts, not finished machined assets, but their added detail doesn't obscure the outline or walkway. Keep this version for the first phone review rather than judging final materials from Blender.

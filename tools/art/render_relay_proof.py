@@ -5,7 +5,7 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
-CAMERAS = {"sightline": "HallSightline", "overview": "LayoutOverview", "east": "EastServiceView"}
+CAMERAS = {"sightline": "HallSightline", "overview": "LayoutOverview", "east": "EastServiceView", "cover": "CoverApproach"}
 
 
 def area(name, where, target, power, size, color):
@@ -27,6 +27,8 @@ def run(source, output, shot):
     required = {"RelayBayLandmark", "NorthRelayConsole", "WestCoolantManifold", "SouthServiceGate"}
     if shot == "east":
         required.add("EastSignalRack")
+    if shot == "cover":
+        required.update({"CoverLeft", "CoverRight"})
     count = sum(obj.type == "MESH" for obj in scene.objects)
     if not required.issubset(names) or count < 50:
         raise RuntimeError(f"arena import incomplete: missing {required - names}, {count} mesh nodes")
@@ -45,6 +47,8 @@ def run(source, output, shot):
     area("West wall rim", (-12, -2, 6), (-16, -5, 1.7), 2850, 5, (0.58, 0.81, 1.0))
     if shot == "east":
         area("Grazing east fill", (12, -7, 3.4), (16.4, -6.25, 1.6), 1150, 3.5, (0.81, 0.91, 1.0))
+    if shot == "cover":
+        area("Neutral cover fill", (0, -4, 4), (-4.2, 0, 0.9), 1150, 5, (0.95, 0.91, 0.85))
     scene.world = bpy.data.worlds.new("Review ambient")
     scene.world.color = (0.022, 0.022, 0.026)
     scene.render.engine = "CYCLES"
