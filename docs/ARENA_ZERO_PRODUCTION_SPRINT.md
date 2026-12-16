@@ -185,3 +185,9 @@ Scheduled work passes every 30 minutes, 07:30–22:00 PKT on Dec 16, 2026. Adapt
 - Replaced the round Heavy blockout with an original wide 18-piece plate shell. Layered shoulder ribs and broad treads keep the role visibly larger; a vertical red optic sits in front of the shield helmet instead of inside the old sphere. Scout and Gunner remain unchanged.
 - Godot 4.8 import, headless gameplay smoke, legacy browser smoke and diff checks passed. Live tests confirm the optic clears the helmet locally, the helmet stays centred on the original hit zone, and the capsule dimensions and role pack are unchanged.
 - No new animation, render, Android export or phone test. Update the role-lineup renderer for the new Heavy mesh count, preserve the historical image, and compare the updated result under the same lighting.
+
+### 27 — Heavy lineup verification
+
+- Reran the matched [role lineup](art/ROBOT_ROLE_LINEUP.md#pass-2-heavys-plate-shell) with 70 source meshes. The full red optic is now visible; the frontal shoulder silhouette stays noticeably wider than the other two robots. Kept the old image for comparison.
+- Godot 4.8 import, static export and gameplay smoke, plus browser smoke and diff checks passed. Only proof tooling and review assets changed. The installed APK predates the three updated bodies; no device or lighting result is implied.
+- Next priority: stage a locked review snapshot and a short acceptance checklist for the first fresh Android test, rather than increasing mesh counts before measuring.
