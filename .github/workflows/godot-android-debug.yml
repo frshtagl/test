@@ -1,14 +1,10 @@
 name: ARENA ZERO Android debug APK
 
 on:
-  # Only a deliberate APK workflow edit on the review branch starts a push build.
   push:
-    branches: ["agent/arena-zero-production-sprint"]
-    paths: [".github/workflows/godot-android-debug.yml"]
-  pull_request:
+    branches: [main]
     paths:
-      - "godot/export_presets.cfg"
-      - "godot/project.godot"
+      - "godot/**"
       - ".github/workflows/godot-android-debug.yml"
   workflow_dispatch:
 
@@ -18,9 +14,15 @@ permissions:
 jobs:
   export-debug-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Record exact build revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - name: Install Java 17
         uses: actions/setup-java@v4
@@ -35,13 +37,11 @@ jobs:
 
       - name: Install Android 36 toolchain
         run: |
-          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
+          sdkmanager --sdk_root="$ANDROID_HOME" --licenses < <(yes)
           sdkmanager --sdk_root="$ANDROID_HOME" \
             "platform-tools" \
             "build-tools;36.1.0" \
-            "platforms;android-36" \
-            "ndk;29.0.14206865" \
-            "cmake;3.22.1"
+            "platforms;android-36"
 
       - name: Install Godot 4.8 and matching export templates
         uses: chickensoft-games/setup-godot@v2
@@ -81,7 +81,7 @@ jobs:
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
 
       - name: Import Godot project
-        run: godot --headless --editor --path godot --quit
+        run: godot --headless --editor --path godot --import --quit
 
       - name: Export arm64 Android debug APK
         run: |
@@ -90,8 +90,10 @@ jobs:
             --export-debug "Android Debug APK" \
             build/arena-zero-debug.apk
           test -s godot/build/arena-zero-debug.apk
-          unzip -t godot/build/arena-zero-debug.apk
-          APK_ANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | head -n 1)"
+          unzip -tq godot/build/arena-zero-debug.apk
+          unzip -Z1 godot/build/arena-zero-debug.apk > "$RUNNER_TEMP/apk-entries.txt"
+          grep -Fxq "lib/arm64-v8a/libgodot_android.so" "$RUNNER_TEMP/apk-entries.txt"
+          APK_ANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer -print -quit)"
           test -x "$APK_ANALYZER"
           APP_ID="$("$APK_ANALYZER" manifest application-id godot/build/arena-zero-debug.apk)"
           TARGET_SDK="$("$APK_ANALYZER" manifest target-sdk godot/build/arena-zero-debug.apk)"
@@ -99,14 +101,21 @@ jobs:
           test "$APP_ID" = "com.frshtagl.arenazero"
           test "$TARGET_SDK" = "36"
           test "$MIN_SDK" -ge "24"
-          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose godot/build/arena-zero-debug.apk
-          printf "Application ID: %s\\nTarget SDK: %s\\nMinimum SDK: %s\\n" "$APP_ID" "$TARGET_SDK" "$MIN_SDK"
-          sha256sum godot/build/arena-zero-debug.apk
+          VERSION_CODE="$("$APK_ANALYZER" manifest version-code godot/build/arena-zero-debug.apk)"
+          test "$VERSION_CODE" = "1"
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose --print-certs godot/build/arena-zero-debug.apk | tee "$RUNNER_TEMP/apk-signature.txt"
+          {
+            printf 'Commit: %s\nApplication ID: %s\nVersion code: %s\nTarget SDK: %s\nMinimum SDK: %s\nABI: arm64-v8a\n' "$GITHUB_SHA" "$APP_ID" "$VERSION_CODE" "$TARGET_SDK" "$MIN_SDK"
+            cat "$RUNNER_TEMP/apk-signature.txt"
+            (cd godot/build && sha256sum arena-zero-debug.apk)
+          } | tee godot/build/build-info.txt
 
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: arena-zero-android-debug-apk
-          path: godot/build/arena-zero-debug.apk
+          name: arena-zero-apk-${{ github.sha }}
+          path: |
+            godot/build/arena-zero-debug.apk
+            godot/build/build-info.txt
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30

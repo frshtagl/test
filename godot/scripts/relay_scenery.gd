@@ -41,8 +41,8 @@ func _make_palette() -> void:
 	_paint("frame", Color("#142230"), 0.24)
 	_paint("cladding", Color("#395064"), 0.33)
 	_paint("brass", Color("#7d533a"), 0.24)
-	_paint("city", Color("#344156"), 0.1, Color("#223044"))
-	_paint("city_far", Color("#617087"), 0.0, Color("#465569"))
+	_paint("city", Color("#233349"), 0.12, Color("#1a293e"))
+	_paint("city_far", Color("#42516b"), 0.0, Color("#344361"))
 	_paint("glazing", Color("#193145"), 0.0, Color("#285475"))
 	_paint("ice", Color("#5293a9"), 0.0, Color("#4589a0"))
 	_paint("amber", Color("#bd7850"), 0.0, Color("#ce7044"))
@@ -76,8 +76,8 @@ func _build_apron() -> void:
 	# Flat inlays sit only millimetres above the floor, never create collision.
 	for step in range(-3, 4):
 		var p := float(step) * 4.0 + 0.35
-		_piece("seam", Vector3(p, 0.003, 0.0), Vector3(0.03, 0.003, 32.6))
-		_piece("seam", Vector3(0.0, 0.005, p), Vector3(32.6, 0.003, 0.03))
+		_piece("seam", Vector3(p, 0.003, 0.0), Vector3(0.026, 0.003, 32.6))
+		_piece("seam", Vector3(0.0, 0.005, p), Vector3(32.6, 0.003, 0.026))
 	for side in [-1.0, 1.0]:
 		for step in range(-3, 4):
 			var start := float(step) * 4.2
@@ -112,9 +112,16 @@ func _build_wall_cladding() -> void:
 				_in_wall("cladding", side, panel, 1.37 + fin * 0.16, 0.073, Vector3(1.52, 0.045, 0.025))
 			_in_wall("ice", side, panel, 2.83, 0.078, Vector3(1.46, 0.035, 0.02))
 	# High signal-cable trays follow overhead trusses with no additional lights.
-	for side in [-1.0, 1.0]:
-		_piece("frame", Vector3(side * 12.9, 4.28, 0), Vector3(0.25, 0.12, 26.3))
-		_piece("trim", Vector3(side * 13.15, 4.28, 0), Vector3(0.11, 0.095, 26.3))
+	for edge in [-1.0, 1.0]:
+		_piece("frame", Vector3(edge * 12.9, 5.56, 0), Vector3(0.25, 0.12, 26.3))
+		_piece("trim", Vector3(edge * 13.15, 5.56, 0), Vector3(0.11, 0.095, 26.3))
+		for segment in range(5):
+			var cross_z := -12.0 + float(segment) * 6.0
+			var side_code := 1 if edge < 0.0 else 3
+			var local_at: float = cross_z * -edge
+			_in_wall("frame", side_code, local_at, 4.55, -0.145, Vector3(0.23, 1.83, 0.27))
+			_piece("cladding", Vector3(edge * 15.95, 5.29, cross_z), Vector3(1.58, 0.32, 0.51))
+			_piece("trim", Vector3(edge * 15.82, 5.08, cross_z), Vector3(1.35, 0.096, 0.31))
 
 
 func _build_transit_city() -> void:
@@ -137,8 +144,18 @@ func _build_transit_city() -> void:
 			_piece(key, at + Vector3.UP * (height * 0.48 - 0.8), Vector3(width, height, depth), yaw)
 			_piece(key, at + Vector3.UP * (height + 0.45), Vector3(width * 0.63, 3.0, depth * 0.68), yaw)
 			if ring == 1:
+				if i % 3 == 0:
+					_piece("city_far", at + Vector3.UP * (height + 2.90), Vector3(width * 0.19, 2.0, depth * 0.37), yaw)
 				continue
 			var inward := -outward * (depth * 0.5 + 0.05)
+			var sideways := Vector3(cos(angle), 0.0, sin(angle))
+			_piece("trim", at + inward + sideways * (width * 0.43) + Vector3.UP * (height * 0.56),
+					Vector3(width * 0.078, height * 0.81, 0.13), yaw)
+			_piece("trim", at + inward - sideways * (width * 0.43) + Vector3.UP * (height * 0.56),
+					Vector3(width * 0.078, height * 0.81, 0.13), yaw)
+			if i % 3 == 0:
+				_piece("city", at + sideways * (width * 0.38) + Vector3.UP * (height * 0.49),
+						Vector3(width * 0.31, height * 1.08, depth * 1.23), yaw)
 			for level in range(3):
 				var y := height * 0.59 + float(level) * 1.15
 				_piece("glazing", at + inward + Vector3.UP * y, Vector3(width * 0.77, 0.30, 0.09), yaw)

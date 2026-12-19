@@ -5,6 +5,7 @@ const WeaponSystemScript = preload("res://scripts/weapon_system.gd")
 const CombatSystemScript = preload("res://scripts/combat_system.gd")
 const FPSControllerScript = preload("res://scripts/fps_controller.gd")
 const UpgradeSystemScript = preload("res://scripts/upgrade_system.gd")
+const EncounterCuesScript = preload("res://scripts/encounter_cues.gd")
 
 @export var walk_speed: float = 5.6
 @export var sprint_speed: float = 8.6
@@ -28,6 +29,7 @@ var health: float = 100.0
 var max_health: float = 100.0
 var _weapon_system = WeaponSystemScript.new()
 var _shot_sequence: int = 0
+var _action_audio: EncounterCuesScript
 var _damage_multiplier: float = 1.0
 var _fire_rate_multiplier: float = 1.0
 var _reload_speed_multiplier: float = 1.0
@@ -54,6 +56,7 @@ var _viewmodel_base_position: Vector3 = Vector3(0.34, -0.27, -0.55)
 func _ready() -> void:
 	add_to_group("player")
 	camera.current = true
+	_action_audio = get_parent().get_node_or_null("EncounterCues") as EncounterCuesScript
 	_update_weapon_viewmodel()
 
 	if DisplayServer.get_name() != "headless" and not OS.has_feature("mobile"):
@@ -82,7 +85,13 @@ func _physics_process(delta: float) -> void:
 	if health <= 0.0:
 		return
 	_invulnerability_remaining = maxf(0.0, _invulnerability_remaining - delta)
+	var previous_status: String = _weapon_system.status
 	_weapon_system.tick(delta)
+	if _action_audio != null and _weapon_system.status == WeaponSystemScript.STATUS_READY:
+		if previous_status == WeaponSystemScript.STATUS_RELOADING:
+			_action_audio.play_effect("reload")
+		elif previous_status == WeaponSystemScript.STATUS_SWAPPING:
+			_action_audio.play_effect("swap")
 	_update_weapon_viewmodel()
 
 	if Input.is_action_just_pressed("reload") or _mobile_reload_requested:
@@ -162,6 +171,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _fire_hitscan() -> void:
+	if _action_audio != null:
+		_action_audio.play_effect(_weapon_system.get_active_weapon_id())
 	var profile: Dictionary = _weapon_system.get_active_profile()
 	_weapon_recoil = minf(0.19, _weapon_recoil + float(profile["recoil"]) * 2.2)
 	_muzzle_flash_timer = 0.055

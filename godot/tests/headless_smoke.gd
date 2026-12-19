@@ -85,6 +85,16 @@ func _run_tests() -> void:
 	isolated_cues.call("set_muted", false)
 	if not _check(not bool(isolated_cues.call("play_reserve_alert", 4)), "Unmuting must not replay the missed warning."):
 		return
+	isolated_cues.call("set_muted", false)
+	var action_clip: AudioStreamWAV = EncounterCuesScript.build_effect("rifle")
+	var heavy_clip: AudioStreamWAV = EncounterCuesScript.build_effect("shotgun")
+	if not _check(is_equal_approx(action_clip.get_length(), 0.14) and action_clip.data != heavy_clip.data and action_clip.data.decode_s16(0) == 0 and action_clip.data.decode_s16(action_clip.data.size() - 2) == 0, "Action feedback should have distinct short synthesized sounds with silent endpoints."):
+		return
+	if not _check(isolated_cues.call("play_effect", "rifle") and not isolated_cues.call("play_effect", "invalid"), "Only known action cues should play."):
+		return
+	isolated_cues.call("set_muted", true)
+	if not _check(not isolated_cues.call("play_effect", "shotgun") and not isolated_cues.get_node("ActionFeedback").playing, "Mute must stop current and block subsequent action cues."):
+		return
 	isolated_cues.queue_free()
 
 	var weapons = WeaponSystemScript.new()

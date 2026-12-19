@@ -279,12 +279,14 @@ func _build_world() -> void:
 	environment.sky = sky
 	environment.background_mode = Environment.BG_SKY
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.30, 0.42, 0.54, 1.0)
-	environment.ambient_light_energy = 0.82
+	environment.ambient_light_color = Color(0.36, 0.44, 0.54, 1.0)
+	environment.ambient_light_energy = 0.75
+	environment.ambient_light_sky_contribution = 0.18
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.37, 0.40, 0.48, 1.0)
-	environment.fog_density = 0.0045
+	environment.fog_light_color = Color(0.25, 0.31, 0.43, 1.0)
+	environment.fog_density = 0.0037
+	environment.fog_sky_affect = 0.12
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.28
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
@@ -294,8 +296,8 @@ func _build_world() -> void:
 	var key_light := DirectionalLight3D.new()
 	key_light.name = "ArenaKeyLight"
 	key_light.rotation_degrees = Vector3(-52.0, -32.0, 0.0)
-	key_light.light_energy = 1.42
-	key_light.light_color = Color(1.0, 0.85, 0.74)
+	key_light.light_energy = 1.31
+	key_light.light_color = Color(1.0, 0.80, 0.67)
 	key_light.shadow_enabled = true
 	key_light.directional_shadow_max_distance = 32.0
 	add_child(key_light)
@@ -411,8 +413,8 @@ func _build_arena() -> void:
 
 	for beam_index in range(5):
 		var beam_z: float = -12.0 + float(beam_index) * 6.0
-		_add_box(arena, "OverheadTruss_%02d" % beam_index, Vector3(0.0, 4.15, beam_z), Vector3(31.0, 0.24, 0.42), wall_material, false, "concrete", false, false)
-		_add_box(arena, "TrussLight_%02d" % beam_index, Vector3(0.0, 4.0, beam_z), Vector3(8.0, 0.045, 0.08), light_strip_material, false, "concrete", false, false)
+		_add_box(arena, "OverheadTruss_%02d" % beam_index, Vector3(0.0, 5.43, beam_z), Vector3(31.0, 0.19, 0.29), wall_material, false, "concrete", false, false)
+		_add_box(arena, "TrussLight_%02d" % beam_index, Vector3(0.0, 5.31, beam_z), Vector3(8.0, 0.036, 0.072), light_strip_material, false, "concrete", false, false)
 
 	for light_index in range(4):
 		var light_x: float = -11.5 if light_index % 2 == 0 else 11.5

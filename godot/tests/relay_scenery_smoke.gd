@@ -37,10 +37,16 @@ func _verify() -> void:
 			pieces += batch.multimesh.instance_count
 			if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or child.get_child_count() != 0:
 				errors.append("Decorative batch adds shadow cost or non-mesh children.")
-		if batch_count > 11 or pieces < 200 or pieces > 400:
+		if batch_count > 11 or pieces < 300 or pieces > 380:
 			errors.append("Unexpected scenery budget.")
 	if world.size() != 1 or world[0].environment.background_mode != Environment.BG_SKY:
 		errors.append("Relay sunset missing from the world environment.")
+	elif world[0].environment.fog_sky_affect > 0.2:
+		errors.append("Fog must leave the dusk horizon visible.")
+	for index in range(5):
+		var truss := game.get_node_or_null("Arena/OverheadTruss_%02d" % index) as StaticBody3D
+		if truss == null or truss.position.y < 5.2 or truss.get_child_count() != 1:
+			errors.append("Decorative truss blocks the planned skyline or adds collision.")
 	if get_nodes_in_group("arena_navigation_obstacles").size() != 11:
 		errors.append("Gameplay navigation geometry unexpectedly changed.")
 	game.free()

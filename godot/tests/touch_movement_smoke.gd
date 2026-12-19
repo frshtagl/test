@@ -1,6 +1,7 @@
 extends SceneTree
 ## Uses the real Relay 01 scene, player physics and screen-input event handlers.
 
+const MobileControlScript = preload("res://scripts/mobile_controls.gd")
 const MainScene = preload("res://scenes/main.tscn")
 const CONTACT := 7
 const ORIGIN := Vector2(80, 315)
@@ -10,6 +11,8 @@ var _player: CharacterBody3D
 var _touch: Control
 var _move := Vector2.ZERO
 var _aim := Vector2.ZERO
+var _pressed: Dictionary = {}
+var _released: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -59,7 +62,23 @@ func _check_walk(label: String, delta: Vector2, orientation: float, expected: Ve
 	return _check(distance > 0.35 and _move.is_zero_approx(), label + " should move in the intended direction and clear on release.")
 
 
+func _check_layout() -> bool:
+	for resolution: Vector2 in [Vector2(1600, 900), Vector2(1280, 720), Vector2(1024, 480), Vector2(740, 360), Vector2(480, 320), Vector2(360, 640)]:
+		var rects := MobileControlScript.button_rects_for(resolution)
+		var bounds := Rect2(Vector2.ZERO, resolution)
+		for action: String in rects:
+			var rect: Rect2 = rects[action]
+			if not _check(bounds.encloses(rect) and minf(rect.size.x, rect.size.y) >= 28.0, "%s must remain on screen at %s." % [action, resolution]):
+				return false
+			for other: String in rects:
+				if action != other and not _check(not rect.intersects(rects[other]), "%s and %s must not share hit area at %s." % [action, other, resolution]):
+					return false
+	return true
+
+
 func _run() -> void:
+	if not _check_layout():
+		return
 	root.size = Vector2i(1280, 720)
 	_arena = MainScene.instantiate()
 	root.add_child(_arena)
@@ -71,6 +90,8 @@ func _run() -> void:
 	_touch.set_process_input(true)
 	_touch.move_changed.connect(func(v: Vector2) -> void: _move = v)
 	_touch.look_changed.connect(func(v: Vector2) -> void: _aim = v)
+	_touch.action_pressed.connect(func(action: String) -> void: _pressed[action] = int(_pressed.get(action, 0)) + 1)
+	_touch.action_released.connect(func(action: String) -> void: _released[action] = int(_released.get(action, 0)) + 1)
 
 	if not await _check_walk("stick up", Vector2(0, -80), 0.0, Vector3.FORWARD):
 		return
@@ -98,6 +119,24 @@ func _run() -> void:
 	_drag(CONTACT, Vector2(0, -82))
 	_touch.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	if not _check(_move.is_zero_approx(), "Focus loss must clear the active stick."):
+		return
+
+	# Hold move, aim and fire at the same time with real viewport events.
+	var button_rects := MobileControlScript.button_rects_for(root.get_visible_rect().size)
+	var fire: Vector2 = button_rects["fire"].get_center()
+	var aim_origin := root.get_visible_rect().size * Vector2(0.76, 0.26)
+	var look_delta := Vector2(12.0, -9.0)
+	_contact(CONTACT, ORIGIN, true)
+	_drag(CONTACT, Vector2(0, -82))
+	_contact(8, aim_origin, true)
+	_drag(8, look_delta, aim_origin)
+	_contact(9, fire, true)
+	_contact(10, fire, true)
+	_contact(10, fire, false)
+	if not _check(_move.y < -0.9 and _aim == look_delta and _pressed.get("fire", 0) == 1 and _released.get("fire", 0) == 0, "Move, look and fire must coexist; duplicate fire contact cannot release the owning finger."):
+		return
+	_touch.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	if not _check(_move.is_zero_approx() and _released.get("fire", 0) == 1, "Application pause must release both movement and held fire."):
 		return
 
 	var half := await _stick_speed(Vector2(0.0, -38.0))
