@@ -7,6 +7,11 @@ extends Node3D
 var _shown_percent: int = -1
 
 
+func _ready() -> void:
+	for mesh_node in $BlenderShell.find_children("*", "MeshInstance3D", true, false):
+		(mesh_node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func present(unlocked: bool, available: bool, completed: bool, percent: int) -> void:
 	var shown: int = 0
 	var caption: String = "REPAIR LOCKED\nWAVE 02"

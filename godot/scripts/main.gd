@@ -19,6 +19,8 @@ const EncounterCuesScript = preload("res://scripts/encounter_cues.gd")
 const RelayLinkScript = preload("res://scripts/relay_link.gd")
 const RELAY_LINK_MARKER: PackedScene = preload("res://assets/environment/relay_link_marker.tscn")
 
+const RelaySceneryScript = preload("res://scripts/relay_scenery.gd")
+const RelayDuskShader = preload("res://assets/environment/relay_dusk.gdshader")
 const ArenaRecordScript = preload("res://scripts/arena_record.gd")
 const EAST_SIGNAL_RACK: PackedScene = preload("res://assets/environment/east_signal_rack.tscn")
 const COOLANT_MANIFOLD: PackedScene = preload("res://assets/environment/coolant_manifold.tscn")
@@ -269,15 +271,20 @@ func _refresh_wave_hud() -> void:
 func _build_world() -> void:
 	var world_environment := WorldEnvironment.new()
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.012, 0.018, 0.03, 1.0)
+	var backdrop_material := ShaderMaterial.new()
+	backdrop_material.shader = RelayDuskShader
+	var sky := Sky.new()
+	sky.sky_material = backdrop_material
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	environment.sky = sky
+	environment.background_mode = Environment.BG_SKY
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.30, 0.42, 0.54, 1.0)
-	environment.ambient_light_energy = 0.72
+	environment.ambient_light_energy = 0.82
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.16, 0.25, 0.32, 1.0)
-	environment.fog_density = 0.006
+	environment.fog_light_color = Color(0.37, 0.40, 0.48, 1.0)
+	environment.fog_density = 0.0045
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.28
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
@@ -287,7 +294,8 @@ func _build_world() -> void:
 	var key_light := DirectionalLight3D.new()
 	key_light.name = "ArenaKeyLight"
 	key_light.rotation_degrees = Vector3(-52.0, -32.0, 0.0)
-	key_light.light_energy = 1.35
+	key_light.light_energy = 1.42
+	key_light.light_color = Color(1.0, 0.85, 0.74)
 	key_light.shadow_enabled = true
 	key_light.directional_shadow_max_distance = 32.0
 	add_child(key_light)
@@ -320,6 +328,9 @@ func _build_arena() -> void:
 	var arena := Node3D.new()
 	arena.name = "Arena"
 	add_child(arena)
+	var scenery := RelaySceneryScript.new()
+	scenery.name = "RelayDuskScenery"
+	arena.add_child(scenery)
 	_mount_reserve_alarm(arena, "NorthReserveAlarm", Vector3(-4.0, 2.65, -16.36), 0.0)
 	_mount_reserve_alarm(arena, "SouthReserveAlarm", Vector3(-4.0, 2.65, 16.36), PI)
 

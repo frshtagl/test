@@ -1,6 +1,7 @@
 extends Control
 class_name ArenaZeroMobileControls
 
+# Match Input.get_vector: left/up are negative, right/down are positive.
 signal move_changed(value: Vector2)
 signal look_changed(relative: Vector2)
 signal action_pressed(action: String)
@@ -24,8 +25,7 @@ func set_cues_muted(value: bool) -> void:
 
 func set_gameplay_enabled(enabled: bool) -> void:
 	if not enabled:
-		for index in _touch_roles.keys():
-			_end_touch(index)
+		_reset_touches()
 	visible = enabled and OS.has_feature("mobile")
 	set_process_input(visible)
 	queue_redraw()
@@ -40,7 +40,9 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_reset_touches()
+	elif what == NOTIFICATION_RESIZED:
 		queue_redraw()
 
 
@@ -49,7 +51,7 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventScreenTouch:
-		if event.pressed:
+		if event.pressed and not event.canceled:
 			_start_touch(event.index, event.position)
 		else:
 			_end_touch(event.index)
@@ -58,11 +60,13 @@ func _input(event: InputEvent) -> void:
 
 
 func _start_touch(index: int, position: Vector2) -> void:
+	if _touch_roles.has(index):
+		return
 	var buttons: Dictionary = _get_button_rects()
 	for action in buttons.keys():
 		var button_rect: Rect2 = buttons[action]
 		if button_rect.has_point(position):
-			if action == "audio_cues" and _active_actions.has(action):
+			if _active_actions.has(action):
 				return
 			_touch_roles[index] = str(action)
 			_active_actions[str(action)] = true
@@ -71,13 +75,15 @@ func _start_touch(index: int, position: Vector2) -> void:
 			return
 
 	var viewport_size: Vector2 = get_viewport_rect().size
-	if position.x <= viewport_size.x * 0.42 and position.y >= viewport_size.y * 0.35 and _move_touch_index == -1:
+	if position.x <= viewport_size.x * 0.42 and position.y >= viewport_size.y * 0.35:
+		if _move_touch_index != -1:
+			return
 		_touch_roles[index] = "move"
 		_move_touch_index = index
 		_move_origin = position
 		_move_vector = Vector2.ZERO
 		move_changed.emit(Vector2.ZERO)
-	else:
+	elif _look_touch_index == -1:
 		_touch_roles[index] = "look"
 		_look_touch_index = index
 	queue_redraw()
@@ -88,7 +94,7 @@ func _update_touch(index: int, position: Vector2, relative: Vector2) -> void:
 	if role == "move":
 		var offset: Vector2 = position - _move_origin
 		_move_vector = offset.limit_length(JOYSTICK_RADIUS) / JOYSTICK_RADIUS
-		move_changed.emit(Vector2(_move_vector.x, -_move_vector.y))
+		move_changed.emit(_move_vector)
 	elif role == "look":
 		look_changed.emit(relative)
 
@@ -107,6 +113,12 @@ func _end_touch(index: int) -> void:
 
 	_touch_roles.erase(index)
 	queue_redraw()
+
+
+func _reset_touches() -> void:
+	# keys() is a snapshot, so ending a touch can erase its dictionary entry.
+	for index in _touch_roles.keys():
+		_end_touch(index)
 
 
 func _get_button_rects() -> Dictionary:

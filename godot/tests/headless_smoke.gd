@@ -489,6 +489,10 @@ func _run_tests() -> void:
 	var relay_console := game.get_node_or_null("Arena/NorthRelayConsole") as Node3D
 	if not _check(relay_console != null and relay_console.get_node_or_null("StatusText") is Label3D, "Relay Bay should have the console and a readable world-space label node."):
 		return
+	var console_art := relay_console.get_node_or_null("BlenderShell")
+	var console_art_meshes := console_art.find_children("*", "MeshInstance3D", true, false) if console_art != null else []
+	if not _check(console_art_meshes.size() >= 7 and console_art_meshes.size() <= 9, "The Blender relay console must load in a small material-batched mesh set."):
+		return
 	var console_status := relay_console.get_node("StatusText") as Label3D
 	var console_fill := relay_console.get_node("ChargeFill") as MeshInstance3D
 	if not _check(console_status.text.contains("WAVE 02") and not console_fill.visible, "The fresh console must show its wave gate without a progress fill."):
@@ -559,14 +563,14 @@ func _run_tests() -> void:
 	var lens_l := gunner_art.get_node("LeftOptic") as MeshInstance3D
 	var lens_r := gunner_art.get_node("RightOptic") as MeshInstance3D
 	var gunner_capsule := (gunner.get_node("CollisionShape3D") as CollisionShape3D).shape as CapsuleShape3D
-	if not _check(gunner_art.get_child_count() == 15 and lens_l.mesh == lens_r.mesh and lens_l.position.x < 0.0 and lens_r.position.x > 0.0, "Gunner should have a matched pair of front optics within the fixed body-node budget."):
+	if not _check(gunner_art.find_children("*", "MeshInstance3D", true, false).size() == 36 and gunner_art.has_node("LeftHeatSink1") and gunner_art.has_node("LeftHipServo/AtelierLegL") and lens_l.mesh == lens_r.mesh and lens_l.position.x < 0.0 and lens_r.position.x > 0.0, "Gunner should have a matched pair of front optics within the fixed body-node budget."):
 		return
 	if not _check(helmet.global_position.is_equal_approx(gunner_zones[0]["center"]) and is_equal_approx(gunner_capsule.radius, 0.39) and is_equal_approx(gunner_capsule.height, 1.8), "Gunner helmet must align to the existing head center without changing its movement capsule."):
 		return
 
 	var heavy := game.get_node("HEAVY_W01_04") as Node3D
 	var heavy_art := heavy.get_node_or_null("VisualRoot/HeavyArmour") as Node3D
-	if not _check(heavy_art != null and heavy_art.get_child_count() == 18 and not heavy.has_node("VisualRoot/ArmouredTorso") and heavy_art.find_children("*", "CollisionObject3D", true, false).is_empty() and heavy_art.find_children("*", "Light3D", true, false).is_empty(), "Heavy must mount its own visual-only 18-piece plate shell."):
+	if not _check(heavy_art != null and heavy_art.find_children("*", "MeshInstance3D", true, false).size() == 43 and heavy_art.has_node("LeftWarningBar1") and heavy_art.has_node("RightHipServo/AtelierLegR") and not heavy.has_node("VisualRoot/ArmouredTorso") and heavy_art.find_children("*", "CollisionObject3D", true, false).is_empty() and heavy_art.find_children("*", "Light3D", true, false).is_empty(), "Heavy must mount its own visual-only plated shell with hazard markers."):
 		return
 	var heavy_head := heavy_art.get_node("ShieldHelmet") as MeshInstance3D
 	var heavy_optic := heavy_art.get_node("VerticalOptic") as MeshInstance3D
@@ -578,9 +582,31 @@ func _run_tests() -> void:
 		return
 	if not _check(is_equal_approx(heavy_capsule.radius, 0.52) and is_equal_approx(heavy_capsule.height, 2.05) and (heavy_optic.material_override as StandardMaterial3D).emission_enabled, "Heavy retains its capsule and uses a visible emissive face cue."):
 		return
+	# Pose the production rigs without moving the authoritative combat bodies.
+	for actor: Node3D in [gunner, heavy]:
+		var chassis := actor.get_node("VisualRoot").get_child(0) as Node3D
+		var articulation := actor.get_node_or_null("VisualRoot/ArmourArticulation")
+		var left := chassis.get_node_or_null("LeftHipServo") as Node3D
+		var right := chassis.get_node_or_null("RightHipServo") as Node3D
+		var barrel := actor.get_node("VisualRoot/WeaponBarrel") as Node3D
+		var rest_z := barrel.position.z
+		var zones_before: Dictionary = actor.call("get_hit_target")
+		if not _check(articulation != null and left != null and right != null, "Gunner and Heavy should mount independent leg servos."):
+			return
+		articulation.call("animate_pose", 0.05, Vector2(0, -3), 3.0, true, true)
+		if not _check(left.rotation.x > 0.001 and is_equal_approx(left.rotation.x, -right.rotation.x) and barrel.rotation.x < 0.0 and barrel.position.z > rest_z, "Legs should counterstep, weapon should brace, and barrel should recoil."):
+			return
+		for _i in range(20):
+			articulation.call("animate_pose", 0.05, Vector2.ZERO, 3.0, false, false)
+		if not _check(left.rotation.is_zero_approx() and is_equal_approx(barrel.position.z, rest_z) and barrel.rotation.is_zero_approx() and actor.call("get_hit_target") == zones_before, "Robot motion should settle without shifting any gameplay hit zones."):
+			return
 	var scout_material_a := (rig_a.get_node("Chassis/ChestArmour") as MeshInstance3D).material_override
 	var scout_material_b := (rig_b.get_node("Chassis/ChestArmour") as MeshInstance3D).material_override
-	if not _check(rig_a.find_children("*", "MeshInstance3D", true, false).size() == 20 and rig_a.find_children("*", "CollisionObject3D", true, false).is_empty() and scout_material_a != scout_material_b, "Scout visuals must be collision-free with independent combat tint material."):
+	if not _check(rig_a.find_children("*", "MeshInstance3D", true, false).size() == 37 and rig_a.has_node("Chassis/SensorHead/AtelierHead") and rig_a.has_node("HipL/Knee/AtelierLegL") and rig_a.has_node("Chassis/SensorHead/BeaconFin") and rig_a.find_children("*", "CollisionObject3D", true, false).is_empty() and scout_material_a != scout_material_b, "Scout visuals must be collision-free with independent combat tint material."):
+		return
+	var scout_paint: Array = scout_a.get("_atelier_paints")
+	var other_scout_paint: Array = scout_b.get("_atelier_paints")
+	if not _check(scout_paint.size() == 1 and other_scout_paint.size() == 1 and scout_paint[0] != other_scout_paint[0], "Blender hull paint should preserve independent hit tint."):
 		return
 	var collar := rig_a.get_node("Chassis/NeckBearing") as MeshInstance3D
 	var scout_head := rig_a.get_node("Chassis/SensorHead/Helmet") as MeshInstance3D

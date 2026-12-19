@@ -6,6 +6,13 @@ signal died(enemy: Node)
 const TacticalAIScript = preload("res://scripts/tactical_ai.gd")
 const SquadTacticsScript = preload("res://scripts/squad_tactics.gd")
 
+const RobotAtelierScript = preload("res://scripts/robot_atelier_skin.gd")
+const ATELIER_SKINS := {
+	"scout": preload("res://assets/robots/atelier/scout_atelier.scn"),
+	"gunner": preload("res://assets/robots/atelier/gunner_atelier.scn"),
+	"heavy": preload("res://assets/robots/atelier/heavy_atelier.scn"),
+}
+const ArmourArticulationScript = preload("res://scripts/armour_articulation.gd")
 const ScoutArticulationScript = preload("res://scripts/scout_articulation.gd")
 const HEAVY_ART: PackedScene = preload("res://assets/robots/heavy_armour.tscn")
 const GUNNER_ART: PackedScene = preload("res://assets/robots/gunner_armour.tscn")
@@ -76,6 +83,8 @@ var _telegraph_indicator: MeshInstance3D
 var _collision: CollisionShape3D
 var _visual_root: Node3D
 var _scout_art: ScoutArticulationScript
+var _armour_articulation: ArmourArticulationScript
+var _atelier_paints: Array[StandardMaterial3D] = []
 var _gravity: float = 22.0
 var _is_dead: bool = false
 var _is_telegraphing: bool = false
@@ -193,10 +202,14 @@ func _physics_process(delta: float) -> void:
 		_brain["stuck_time"] = 0.0
 	_brain["last_position"] = actual_position
 	_face_target_or_velocity(desired_direction)
-	if _scout_art != null and dt > 0.0:
+	if dt > 0.0:
 		var actual_delta: Vector2 = actual_position - position_2d
 		var local_motion: Vector3 = global_transform.basis.orthonormalized().inverse() * Vector3(actual_delta.x, 0.0, actual_delta.y) / dt
-		_scout_art.animate_motion(dt, Vector2(local_motion.x, local_motion.z))
+		var gait := Vector2(local_motion.x, local_motion.z)
+		if _scout_art != null:
+			_scout_art.animate_motion(dt, gait)
+		elif _armour_articulation != null:
+			_armour_articulation.animate_pose(dt, gait, speed, _is_telegraphing, bool(attack_result["attack"]))
 
 
 func _target_point() -> Vector2:
@@ -254,6 +267,7 @@ func _build_character() -> void:
 	_accent_material = _make_material(profile["accent"], 0.45, 0.28, profile["accent"])
 	var dark_material := _make_material(Color(0.025, 0.045, 0.06), 0.82, 0.3, Color(0.0, 0.08, 0.1))
 
+	var role_armour: Node3D
 	if archetype == "scout":
 		_scout_art = SCOUT_ART.instantiate() as ScoutArticulationScript
 		_visual_root.add_child(_scout_art)
@@ -262,11 +276,13 @@ func _build_character() -> void:
 	elif archetype == "gunner":
 		var gunner_art := GUNNER_ART.instantiate() as Node3D
 		_visual_root.add_child(gunner_art)
+		role_armour = gunner_art
 		var shell := gunner_art.get_node("TorsoShell") as MeshInstance3D
 		shell.material_override = _body_material
 	else:
 		var heavy_art := HEAVY_ART.instantiate() as Node3D
 		_visual_root.add_child(heavy_art)
+		role_armour = heavy_art
 		var shell := heavy_art.get_node("TorsoShell") as MeshInstance3D
 		shell.material_override = _body_material
 		var heavy_optic := heavy_art.get_node("VerticalOptic") as MeshInstance3D
@@ -280,11 +296,18 @@ func _build_character() -> void:
 	if archetype != "scout":
 		var barrel := BoxMesh.new()
 		barrel.size = Vector3(0.14, 0.14, 0.82) if archetype == "gunner" else Vector3(0.25, 0.22, 0.68)
-		_add_mesh(_visual_root, "WeaponBarrel", barrel, dark_material, Vector3(0.43, 0.12, -0.42))
+		var barrel_view := _add_mesh(_visual_root, "WeaponBarrel", barrel, dark_material, Vector3(0.43, 0.12, -0.42))
 		var muzzle := SphereMesh.new()
 		muzzle.radius = 0.085
 		muzzle.height = 0.17
-		_add_mesh(_visual_root, "MuzzleCell", muzzle, _accent_material, Vector3(0.43, 0.12, -0.84))
+		var muzzle_view := _add_mesh(_visual_root, "MuzzleCell", muzzle, _accent_material, Vector3(0.43, 0.12, -0.84))
+		_armour_articulation = ArmourArticulationScript.new() as ArmourArticulationScript
+		_armour_articulation.name = "ArmourArticulation"
+		_visual_root.add_child(_armour_articulation)
+		_armour_articulation.bind(role_armour, archetype == "heavy", barrel_view, muzzle_view)
+
+	var atelier_rig: Node3D = _scout_art if archetype == "scout" else role_armour
+	_atelier_paints = RobotAtelierScript.mount(atelier_rig, ATELIER_SKINS[archetype], archetype == "scout")
 
 	_telegraph_indicator = MeshInstance3D.new()
 	_telegraph_indicator.name = "AttackTelegraph"
@@ -335,6 +358,9 @@ func _update_health_tint() -> void:
 		_body_material.albedo_color = Color(0.95, 0.24, 0.18)
 	elif _body_material != null:
 		_body_material.albedo_color = ARCHETYPES[archetype]["body"]
+	for paint in _atelier_paints:
+		var base_color: Color = paint.get_meta("atelier_base_color")
+		paint.albedo_color = base_color.lerp(Color(1.0, 0.14, 0.065), 0.72) if _damage_flash_timer > 0.0 else base_color
 
 
 func _process(_delta: float) -> void:

@@ -86,6 +86,30 @@ height = 0.19
 radial_segments = 10
 rings = 1
 
+[sub_resource type="StandardMaterial3D" id="ScoutCeramicV3"]
+albedo_color = Color(0.61, 0.78, 0.78, 1)
+metallic = 0.42
+roughness = 0.43
+
+[sub_resource type="StandardMaterial3D" id="ScoutSealV3"]
+albedo_color = Color(0.045, 0.085, 0.11, 1)
+metallic = 0.47
+roughness = 0.43
+
+[sub_resource type="StandardMaterial3D" id="ScoutBeaconV3"]
+albedo_color = Color(0.055, 0.78, 0.98, 1)
+metallic = 0.2
+roughness = 0.43
+emission_enabled = true
+emission = Color(0.055, 0.78, 0.98, 1)
+emission_energy_multiplier = 1.25
+
+[sub_resource type="BoxMesh" id="ScoutRodV3"]
+size = Vector3(0.024, 0.17, 0.034)
+
+[sub_resource type="BoxMesh" id="ScoutFinV3"]
+size = Vector3(0.025, 0.043, 0.03)
+
 [node name="ScoutArticulated" type="Node3D"]
 script = ExtResource("1_articulation")
 
@@ -222,3 +246,91 @@ scale = Vector3(0.19, 0.093, 0.31)
 cast_shadow = 0
 material_override = SubResource("Graphite")
 mesh = ExtResource("2_chamfer")
+
+[node name="BrowArmour" type="MeshInstance3D" parent="Chassis/SensorHead"]
+position = Vector3(0, 0.122, -0.132)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(0.31, 0.09, 0.25)
+cast_shadow = 0
+material_override = SubResource("ScoutCeramicV3")
+mesh = ExtResource("2_chamfer")
+
+[node name="TelemetryAntenna" type="MeshInstance3D" parent="Chassis/SensorHead"]
+position = Vector3(0.134, 0.13, 0.065)
+rotation = Vector3(0, 0, -0.33)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("ScoutSealV3")
+mesh = SubResource("ScoutRodV3")
+
+[node name="BeaconFin" type="MeshInstance3D" parent="Chassis/SensorHead"]
+position = Vector3(0.161, 0.205, 0.065)
+rotation = Vector3(0, 0, -0.33)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("ScoutBeaconV3")
+mesh = SubResource("ScoutFinV3")
+
+[node name="Rangefinder" type="MeshInstance3D" parent="Chassis"]
+position = Vector3(0, 0.27, -0.278)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(0.105, 0.11, 0.055)
+cast_shadow = 0
+material_override = SubResource("ScoutSealV3")
+mesh = ExtResource("2_chamfer")
+
+[node name="RangefinderPip" type="MeshInstance3D" parent="Chassis"]
+position = Vector3(0, 0.27, -0.31)
+rotation = Vector3(0, 0, 1.57)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("ScoutBeaconV3")
+mesh = SubResource("ScoutFinV3")
+
+[node name="CuffMarker" type="MeshInstance3D" parent="Chassis/ShoulderL"]
+position = Vector3(-0.04, -0.31, -0.059)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(0.12, 0.13, 0.13)
+cast_shadow = 0
+material_override = SubResource("ScoutCeramicV3")
+mesh = ExtResource("2_chamfer")
+
+[node name="TendonShield" type="MeshInstance3D" parent="HipL/Knee"]
+position = Vector3(0, -0.16, -0.073)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(0.08, 0.185, 0.074)
+cast_shadow = 0
+material_override = SubResource("ScoutCeramicV3")
+mesh = ExtResource("2_chamfer")
+
+[node name="TendonID" type="MeshInstance3D" parent="HipL/Knee"]
+position = Vector3(0, -0.13, -0.116)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("ScoutBeaconV3")
+mesh = SubResource("ScoutFinV3")
+
+[node name="CuffMarker" type="MeshInstance3D" parent="Chassis/ShoulderR"]
+position = Vector3(0.04, -0.31, -0.059)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(0.12, 0.13, 0.13)
+cast_shadow = 0
+material_override = SubResource("ScoutCeramicV3")
+mesh = ExtResource("2_chamfer")
+
+[node name="TendonShield" type="MeshInstance3D" parent="HipR/Knee"]
+position = Vector3(0, -0.16, -0.073)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(0.08, 0.185, 0.074)
+cast_shadow = 0
+material_override = SubResource("ScoutCeramicV3")
+mesh = ExtResource("2_chamfer")
+
+[node name="TendonID" type="MeshInstance3D" parent="HipR/Knee"]
+position = Vector3(0, -0.13, -0.116)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("ScoutBeaconV3")
+mesh = SubResource("ScoutFinV3")

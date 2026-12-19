@@ -111,8 +111,10 @@ static func step(state: Dictionary, input: Dictionary, delta_seconds: float, spe
 		var crouching: bool = bool(input.get("crouch", false))
 		var multiplier: float = maxf(0.25, speed_multiplier)
 		var max_speed: float = (float(TUNING["crouchSpeed"]) if crouching else float(TUNING["sprintSpeed"]) if wants_sprint else float(TUNING["walkSpeed"])) * multiplier
-		var target_x: float = desired_x * max_speed
-		var target_z: float = desired_z * max_speed
+		# Preserve analog stick pressure; full keyboard/diagonal input is still capped.
+		var throttle: float = minf(1.0, desired_length)
+		var target_x: float = desired_x * max_speed * throttle
+		var target_z: float = desired_z * max_speed * throttle
 		var acceleration: float = float(TUNING["groundAcceleration"]) if bool(state["grounded"]) else float(TUNING["airAcceleration"])
 		var friction: float = float(TUNING["groundFriction"]) if bool(state["grounded"]) else float(TUNING["airFriction"])
 		if desired_length > 0.00001:

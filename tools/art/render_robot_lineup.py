@@ -16,7 +16,7 @@ def run(source, output):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(source))
     scene = bpy.context.scene
-    expected = {"SCOUT_W01_01": 23, "GUNNER_W01_03": 22, "HEAVY_W01_04": 25 if scene.objects.get("HeavyArmour") else 14}
+    expected = {"SCOUT_W01_01": 40, "GUNNER_W01_03": 43, "HEAVY_W01_04": 50}
     for role, count in expected.items():
         obj = scene.objects.get(role)
         if obj is None or sum(n.type == "MESH" for n in obj.children_recursive) != count:

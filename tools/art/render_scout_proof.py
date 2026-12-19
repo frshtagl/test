@@ -30,7 +30,7 @@ def run(source, output, view):
     meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
     visor = next((obj for obj in meshes if obj.name.startswith("Visor")), None)
     rear = next((obj for obj in meshes if obj.name.startswith("RaisedFin")), None)
-    if len(meshes) not in {20, 23} or visor is None or rear is None:
+    if len(meshes) not in {20, 23, 34, 40} or visor is None or rear is None:
         raise RuntimeError(f"expected the Scout and its pack, got {len(meshes)} meshes")
     points = [obj.matrix_world @ Vector(p) for obj in meshes for p in obj.bound_box]
     lo = Vector(tuple(min(p[i] for p in points) for i in range(3)))

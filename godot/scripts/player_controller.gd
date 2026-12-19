@@ -47,6 +47,7 @@ var _weapon_recoil: float = 0.0
 var _muzzle_flash_timer: float = 0.0
 var _invulnerability_remaining: float = 0.0
 var _last_viewmodel_weapon_id: String = ""
+var _viewmodel_dip: float = 0.0
 var _viewmodel_base_position: Vector3 = Vector3(0.34, -0.27, -0.55)
 
 
@@ -145,8 +146,12 @@ func _physics_process(delta: float) -> void:
 	)
 	camera.position.x = sin(bob_phase * 0.85) * 0.012 * movement_bob
 	_weapon_recoil = move_toward(_weapon_recoil, 0.0, delta * 0.95)
-	weapon_pivot.position = _viewmodel_base_position + Vector3(sin(bob_phase * 0.85) * 0.008 * movement_bob, 0.0, _weapon_recoil)
-	weapon_pivot.rotation.x = _weapon_recoil * 0.48
+	# Move the receiver and both gauntlets as one assembly during handling.
+	var dip_target: float = 0.20 if _weapon_system.status == WeaponSystemScript.STATUS_RELOADING else 0.13 if _weapon_system.status == WeaponSystemScript.STATUS_SWAPPING else 0.0
+	_viewmodel_dip = move_toward(_viewmodel_dip, dip_target, delta * 1.9)
+	weapon_pivot.position = _viewmodel_base_position + Vector3(sin(bob_phase * 0.85) * 0.008 * movement_bob, -_viewmodel_dip, _weapon_recoil)
+	weapon_pivot.rotation.x = _weapon_recoil * 0.48 - _viewmodel_dip * 0.55
+	weapon_pivot.rotation.z = _viewmodel_dip * 0.38
 	_muzzle_flash_timer = maxf(0.0, _muzzle_flash_timer - delta)
 	muzzle_flash.visible = _muzzle_flash_timer > 0.0
 	muzzle_light.visible = _muzzle_flash_timer > 0.0
@@ -404,6 +409,7 @@ func respawn(spawn_position: Vector3) -> void:
 			var upgraded_capacity: int = maxi(base_capacity, roundi(float(base_capacity) * _magazine_multiplier))
 			_weapon_system.set_weapon_capacity(weapon_id, upgraded_capacity, true)
 	_weapon_recoil = 0.0
+	_viewmodel_dip = 0.0
 	_invulnerability_remaining = 2.5
 	set_physics_process(true)
 
