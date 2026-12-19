@@ -1,0 +1,303 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/robots/scout_chamfer.obj" id="Chamfer"]
+
+[sub_resource type="StandardMaterial3D" id="Graphite"]
+albedo_color = Color(0.067, 0.082, 0.089, 1)
+metallic = 0.62
+roughness = 0.47
+
+[sub_resource type="StandardMaterial3D" id="Bronze"]
+albedo_color = Color(0.34, 0.28, 0.17, 1)
+metallic = 0.44
+roughness = 0.56
+
+[sub_resource type="StandardMaterial3D" id="Seal"]
+albedo_color = Color(0.11, 0.12, 0.13, 1)
+metallic = 0.25
+roughness = 0.73
+
+[sub_resource type="StandardMaterial3D" id="Optic"]
+albedo_color = Color(0.90, 0.51, 0.14, 1)
+metallic = 0.24
+roughness = 0.42
+emission_enabled = true
+emission = Color(0.74, 0.35, 0.075, 1)
+emission_energy_multiplier = 0.52
+
+[sub_resource type="CylinderMesh" id="Joint"]
+top_radius = 0.12
+bottom_radius = 0.16
+height = 0.23
+radial_segments = 10
+rings = 1
+
+[sub_resource type="BoxMesh" id="Lens"]
+size = Vector3(0.112, 0.064, 0.027)
+
+[sub_resource type="StandardMaterial3D" id="GunnerAlloyV3"]
+albedo_color = Color(0.52, 0.295, 0.13, 1)
+metallic = 0.58
+roughness = 0.43
+
+[sub_resource type="StandardMaterial3D" id="GunnerBlackV3"]
+albedo_color = Color(0.08, 0.08, 0.087, 1)
+metallic = 0.46
+roughness = 0.43
+
+[sub_resource type="StandardMaterial3D" id="GunnerGoldV3"]
+albedo_color = Color(1.0, 0.56, 0.12, 1)
+metallic = 0.16
+roughness = 0.43
+emission_enabled = true
+emission = Color(1.0, 0.56, 0.12, 1)
+emission_energy_multiplier = 1.45
+
+[sub_resource type="BoxMesh" id="GunnerTickV3"]
+size = Vector3(0.045, 0.018, 0.014)
+
+[sub_resource type="BoxMesh" id="GunnerFinV3"]
+size = Vector3(0.12, 0.026, 0.052)
+
+[node name="GunnerArmour" type="Node3D"]
+
+[node name="TorsoShell" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.035, 0.01)
+scale = Vector3(0.65, 0.65, 0.43)
+cast_shadow = 0
+material_override = SubResource("Bronze")
+mesh = ExtResource("Chamfer")
+
+[node name="ChestPlate" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.14, -0.184)
+scale = Vector3(0.47, 0.36, 0.18)
+cast_shadow = 0
+material_override = SubResource("Graphite")
+mesh = ExtResource("Chamfer")
+
+[node name="NeckBearing" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.419, 0.01)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("Seal")
+mesh = SubResource("Joint")
+
+[node name="WedgeHelmet" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.65, 0)
+scale = Vector3(0.42, 0.37, 0.4)
+cast_shadow = 0
+material_override = SubResource("Graphite")
+mesh = ExtResource("Chamfer")
+
+[node name="Pelvis" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.31, 0.017)
+scale = Vector3(0.42, 0.23, 0.31)
+cast_shadow = 0
+material_override = SubResource("Graphite")
+mesh = ExtResource("Chamfer")
+
+[node name="LeftShoulder" type="MeshInstance3D" parent="."]
+position = Vector3(-0.354, 0.315, 0.015)
+scale = Vector3(0.25, 0.235, 0.375)
+cast_shadow = 0
+material_override = SubResource("Bronze")
+mesh = ExtResource("Chamfer")
+
+[node name="LeftSleeve" type="MeshInstance3D" parent="."]
+position = Vector3(-0.375, 0.071, 0.015)
+scale = Vector3(0.16, 0.34, 0.25)
+cast_shadow = 0
+material_override = SubResource("Graphite")
+mesh = ExtResource("Chamfer")
+
+[node name="LeftOptic" type="MeshInstance3D" parent="."]
+position = Vector3(-0.087, 0.653, -0.202)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("Optic")
+mesh = SubResource("Lens")
+
+[node name="LeftShin" type="MeshInstance3D" parent="."]
+position = Vector3(-0.176, -0.591, 0.025)
+scale = Vector3(0.19, 0.46, 0.25)
+cast_shadow = 0
+material_override = SubResource("Graphite")
+mesh = ExtResource("Chamfer")
+
+[node name="LeftBoot" type="MeshInstance3D" parent="."]
+position = Vector3(-0.176, -0.821, -0.041)
+scale = Vector3(0.22, 0.158, 0.35)
+cast_shadow = 0
+material_override = SubResource("Bronze")
+mesh = ExtResource("Chamfer")
+
+[node name="RightShoulder" type="MeshInstance3D" parent="."]
+position = Vector3(0.354, 0.315, 0.015)
+scale = Vector3(0.25, 0.235, 0.375)
+cast_shadow = 0
+material_override = SubResource("Bronze")
+mesh = ExtResource("Chamfer")
+
+[node name="RightSleeve" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 0.071, 0.015)
+scale = Vector3(0.16, 0.34, 0.25)
+cast_shadow = 0
+material_override = SubResource("Graphite")
+mesh = ExtResource("Chamfer")
+
+[node name="RightOptic" type="MeshInstance3D" parent="."]
+position = Vector3(0.087, 0.653, -0.202)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("Optic")
+mesh = SubResource("Lens")
+
+[node name="RightShin" type="MeshInstance3D" parent="."]
+position = Vector3(0.176, -0.591, 0.025)
+scale = Vector3(0.19, 0.46, 0.25)
+cast_shadow = 0
+material_override = SubResource("Graphite")
+mesh = ExtResource("Chamfer")
+
+[node name="RightBoot" type="MeshInstance3D" parent="."]
+position = Vector3(0.176, -0.821, -0.041)
+scale = Vector3(0.22, 0.158, 0.35)
+cast_shadow = 0
+material_override = SubResource("Bronze")
+mesh = ExtResource("Chamfer")
+
+[node name="HelmetCrest" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.76, -0.045)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(0.35, 0.16, 0.34)
+cast_shadow = 0
+material_override = SubResource("GunnerAlloyV3")
+mesh = ExtResource("Chamfer")
+
+[node name="Rebreather" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.56, -0.173)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(0.26, 0.11, 0.15)
+cast_shadow = 0
+material_override = SubResource("GunnerBlackV3")
+mesh = ExtResource("Chamfer")
+
+[node name="ChestBus" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.26, -0.272)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(0.36, 0.095, 0.075)
+cast_shadow = 0
+material_override = SubResource("GunnerAlloyV3")
+mesh = ExtResource("Chamfer")
+
+[node name="LeftRangingTick" type="MeshInstance3D" parent="."]
+position = Vector3(-0.121, 0.704, -0.202)
+rotation = Vector3(0, 0, -0.2)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("GunnerGoldV3")
+mesh = SubResource("GunnerTickV3")
+
+[node name="LeftShinGuard" type="MeshInstance3D" parent="."]
+position = Vector3(-0.176, -0.578, -0.091)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(0.136, 0.29, 0.105)
+cast_shadow = 0
+material_override = SubResource("GunnerAlloyV3")
+mesh = ExtResource("Chamfer")
+
+[node name="LeftShinNotch" type="MeshInstance3D" parent="."]
+position = Vector3(-0.176, -0.505, -0.145)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("GunnerGoldV3")
+mesh = SubResource("GunnerTickV3")
+
+[node name="LeftShoulderVane" type="MeshInstance3D" parent="."]
+position = Vector3(-0.417, 0.374, 0.04)
+rotation = Vector3(0, 0, -0.16)
+scale = Vector3(0.13, 0.14, 0.41)
+cast_shadow = 0
+material_override = SubResource("GunnerAlloyV3")
+mesh = ExtResource("Chamfer")
+
+[node name="LeftHeatSink0" type="MeshInstance3D" parent="."]
+position = Vector3(-0.35, 0.344, -0.179)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("GunnerBlackV3")
+mesh = SubResource("GunnerFinV3")
+
+[node name="LeftHeatSink1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.35, 0.288, -0.179)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("GunnerBlackV3")
+mesh = SubResource("GunnerFinV3")
+
+[node name="LeftHeatSink2" type="MeshInstance3D" parent="."]
+position = Vector3(-0.35, 0.23199999999999998, -0.179)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("GunnerBlackV3")
+mesh = SubResource("GunnerFinV3")
+
+[node name="RightRangingTick" type="MeshInstance3D" parent="."]
+position = Vector3(0.121, 0.704, -0.202)
+rotation = Vector3(0, 0, 0.2)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("GunnerGoldV3")
+mesh = SubResource("GunnerTickV3")
+
+[node name="RightShinGuard" type="MeshInstance3D" parent="."]
+position = Vector3(0.176, -0.578, -0.091)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(0.136, 0.29, 0.105)
+cast_shadow = 0
+material_override = SubResource("GunnerAlloyV3")
+mesh = ExtResource("Chamfer")
+
+[node name="RightShinNotch" type="MeshInstance3D" parent="."]
+position = Vector3(0.176, -0.505, -0.145)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("GunnerGoldV3")
+mesh = SubResource("GunnerTickV3")
+
+[node name="RightShoulderVane" type="MeshInstance3D" parent="."]
+position = Vector3(0.417, 0.374, 0.04)
+rotation = Vector3(0, 0, 0.16)
+scale = Vector3(0.13, 0.14, 0.41)
+cast_shadow = 0
+material_override = SubResource("GunnerAlloyV3")
+mesh = ExtResource("Chamfer")
+
+[node name="RightHeatSink0" type="MeshInstance3D" parent="."]
+position = Vector3(0.35, 0.344, -0.179)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("GunnerBlackV3")
+mesh = SubResource("GunnerFinV3")
+
+[node name="RightHeatSink1" type="MeshInstance3D" parent="."]
+position = Vector3(0.35, 0.288, -0.179)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("GunnerBlackV3")
+mesh = SubResource("GunnerFinV3")
+
+[node name="RightHeatSink2" type="MeshInstance3D" parent="."]
+position = Vector3(0.35, 0.23199999999999998, -0.179)
+rotation = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+cast_shadow = 0
+material_override = SubResource("GunnerBlackV3")
+mesh = SubResource("GunnerFinV3")

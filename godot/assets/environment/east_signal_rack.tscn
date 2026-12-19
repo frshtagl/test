@@ -1,0 +1,137 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_shell"]
+albedo_color = Color(0.13, 0.18, 0.23, 1)
+metallic = 0.54
+roughness = 0.51
+
+[sub_resource type="StandardMaterial3D" id="Mat_recess"]
+albedo_color = Color(0.035, 0.055, 0.07, 1)
+metallic = 0.24
+roughness = 0.79
+
+[sub_resource type="StandardMaterial3D" id="Mat_cassette"]
+albedo_color = Color(0.29, 0.35, 0.4, 1)
+metallic = 0.46
+roughness = 0.62
+
+[sub_resource type="StandardMaterial3D" id="Mat_amber"]
+albedo_color = Color(0.64, 0.3, 0.065, 1)
+metallic = 0.22
+roughness = 0.62
+
+[sub_resource type="StandardMaterial3D" id="Mat_status"]
+albedo_color = Color(0.68, 0.44, 0.17, 1)
+metallic = 0.12
+roughness = 0.55
+emission_enabled = true
+emission = Color(0.46, 0.23, 0.065, 1)
+emission_energy_multiplier = 0.5
+
+[sub_resource type="BoxMesh" id="Mesh_back"]
+material = SubResource("Mat_shell")
+size = Vector3(3.5, 1.44, 0.12)
+
+[sub_resource type="BoxMesh" id="Mesh_well"]
+material = SubResource("Mat_recess")
+size = Vector3(2.42, 1.03, 0.12)
+
+[sub_resource type="BoxMesh" id="Mesh_rail"]
+material = SubResource("Mat_amber")
+size = Vector3(2.58, 0.065, 0.11)
+
+[sub_resource type="BoxMesh" id="Mesh_cassette"]
+material = SubResource("Mat_cassette")
+size = Vector3(0.66, 0.76, 0.17)
+
+[sub_resource type="BoxMesh" id="Mesh_handle"]
+material = SubResource("Mat_recess")
+size = Vector3(0.39, 0.095, 0.082)
+
+[sub_resource type="BoxMesh" id="Mesh_panel"]
+material = SubResource("Mat_recess")
+size = Vector3(0.68, 1.03, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_lens"]
+material = SubResource("Mat_status")
+size = Vector3(0.148, 0.043, 0.024)
+
+[node name="EastSignalRack" type="Node3D"]
+
+[node name="Backplate" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.05)
+cast_shadow = 0
+mesh = SubResource("Mesh_back")
+
+[node name="CassetteWell" type="MeshInstance3D" parent="."]
+position = Vector3(-0.34, 0, 0.154)
+cast_shadow = 0
+mesh = SubResource("Mesh_well")
+
+[node name="UpperRail" type="MeshInstance3D" parent="."]
+position = Vector3(-0.34, 0.533, 0.205)
+cast_shadow = 0
+mesh = SubResource("Mesh_rail")
+
+[node name="LowerRail" type="MeshInstance3D" parent="."]
+position = Vector3(-0.34, -0.533, 0.205)
+cast_shadow = 0
+mesh = SubResource("Mesh_rail")
+
+[node name="IDPlate" type="MeshInstance3D" parent="."]
+position = Vector3(1.225, 0, 0.163)
+cast_shadow = 0
+mesh = SubResource("Mesh_panel")
+
+[node name="SignalCassette1" type="MeshInstance3D" parent="."]
+position = Vector3(-1.09, 0.007, 0.258)
+cast_shadow = 0
+mesh = SubResource("Mesh_cassette")
+
+[node name="PullHandle1" type="MeshInstance3D" parent="."]
+position = Vector3(-1.09, -0.219, 0.362)
+cast_shadow = 0
+mesh = SubResource("Mesh_handle")
+
+[node name="Lamp1" type="MeshInstance3D" parent="."]
+position = Vector3(-1.09, 0.231, 0.354)
+cast_shadow = 0
+mesh = SubResource("Mesh_lens")
+
+[node name="SignalCassette2" type="MeshInstance3D" parent="."]
+position = Vector3(-0.34, 0.007, 0.258)
+cast_shadow = 0
+mesh = SubResource("Mesh_cassette")
+
+[node name="PullHandle2" type="MeshInstance3D" parent="."]
+position = Vector3(-0.34, -0.219, 0.362)
+cast_shadow = 0
+mesh = SubResource("Mesh_handle")
+
+[node name="Lamp2" type="MeshInstance3D" parent="."]
+position = Vector3(-0.34, 0.231, 0.354)
+cast_shadow = 0
+mesh = SubResource("Mesh_lens")
+
+[node name="SignalCassette3" type="MeshInstance3D" parent="."]
+position = Vector3(0.41, 0.007, 0.258)
+cast_shadow = 0
+mesh = SubResource("Mesh_cassette")
+
+[node name="PullHandle3" type="MeshInstance3D" parent="."]
+position = Vector3(0.41, -0.219, 0.362)
+cast_shadow = 0
+mesh = SubResource("Mesh_handle")
+
+[node name="Lamp3" type="MeshInstance3D" parent="."]
+position = Vector3(0.41, 0.231, 0.354)
+cast_shadow = 0
+mesh = SubResource("Mesh_lens")
+
+[node name="RackTitle" type="Label3D" parent="."]
+position = Vector3(1.225, 0.04, 0.24)
+pixel_size = 0.0054
+font_size = 23
+outline_size = 1
+modulate = Color(0.83, 0.86, 0.89, 1)
+text = "E-03\nSIGNAL"

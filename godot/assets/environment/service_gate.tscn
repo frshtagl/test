@@ -1,0 +1,105 @@
+[gd_scene load_steps=11 format=3]
+
+[sub_resource type="StandardMaterial3D" id="Material_frame"]
+albedo_color = Color(0.094, 0.153, 0.188, 1)
+metallic = 0.52
+roughness = 0.50
+
+[sub_resource type="StandardMaterial3D" id="Material_door"]
+albedo_color = Color(0.040, 0.068, 0.087, 1)
+metallic = 0.35
+roughness = 0.69
+
+[sub_resource type="StandardMaterial3D" id="Material_warning"]
+albedo_color = Color(0.60, 0.315, 0.071, 1)
+roughness = 0.61
+
+[sub_resource type="StandardMaterial3D" id="Material_window"]
+albedo_color = Color(0.033, 0.24, 0.30, 1)
+emission_enabled = true
+emission = Color(0.12, 0.47, 0.58, 1)
+emission_energy_multiplier = 0.76
+
+[sub_resource type="BoxMesh" id="Mesh_jamb"]
+material = SubResource("Material_frame")
+size = Vector3(0.27, 2.66, 0.19)
+
+[sub_resource type="BoxMesh" id="Mesh_header"]
+material = SubResource("Material_frame")
+size = Vector3(3.22, 0.38, 0.22)
+
+[sub_resource type="BoxMesh" id="Mesh_leaf"]
+material = SubResource("Material_door")
+size = Vector3(1.29, 2.37, 0.07)
+
+[sub_resource type="BoxMesh" id="Mesh_insert"]
+material = SubResource("Material_window")
+size = Vector3(0.75, 0.092, 0.032)
+
+[sub_resource type="BoxMesh" id="Mesh_marker"]
+material = SubResource("Material_warning")
+size = Vector3(0.085, 0.58, 0.027)
+
+[sub_resource type="BoxMesh" id="Mesh_threshold"]
+material = SubResource("Material_frame")
+size = Vector3(2.55, 0.012, 0.45)
+
+[node name="ServiceGate" type="Node3D"]
+
+[node name="WestJamb" type="MeshInstance3D" parent="."]
+position = Vector3(-1.445, 1.33, 0.111)
+cast_shadow = 0
+mesh = SubResource("Mesh_jamb")
+
+[node name="EastJamb" type="MeshInstance3D" parent="."]
+position = Vector3(1.445, 1.33, 0.111)
+cast_shadow = 0
+mesh = SubResource("Mesh_jamb")
+
+[node name="Header" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.58, 0.123)
+cast_shadow = 0
+mesh = SubResource("Mesh_header")
+
+[node name="LeafLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-0.655, 1.197, 0.073)
+cast_shadow = 0
+mesh = SubResource("Mesh_leaf")
+
+[node name="LeafRight" type="MeshInstance3D" parent="."]
+position = Vector3(0.655, 1.197, 0.073)
+cast_shadow = 0
+mesh = SubResource("Mesh_leaf")
+
+[node name="SightStripLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-0.65, 1.63, 0.127)
+cast_shadow = 0
+mesh = SubResource("Mesh_insert")
+
+[node name="SightStripRight" type="MeshInstance3D" parent="."]
+position = Vector3(0.65, 1.63, 0.127)
+cast_shadow = 0
+mesh = SubResource("Mesh_insert")
+
+[node name="EdgeMarkerLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-1.445, 0.96, 0.22)
+cast_shadow = 0
+mesh = SubResource("Mesh_marker")
+
+[node name="EdgeMarkerRight" type="MeshInstance3D" parent="."]
+position = Vector3(1.445, 0.96, 0.22)
+cast_shadow = 0
+mesh = SubResource("Mesh_marker")
+
+[node name="Threshold" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.012, 0.28)
+cast_shadow = 0
+mesh = SubResource("Mesh_threshold")
+
+[node name="GateLabel" type="Label3D" parent="."]
+position = Vector3(0, 2.58, 0.242)
+pixel_size = 0.008
+modulate = Color(0.81, 0.89, 0.90, 1)
+text = "SERVICE  //  SEALED"
+font_size = 26
+outline_size = 2

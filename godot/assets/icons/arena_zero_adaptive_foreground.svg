@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 432 432">
+  <defs>
+    <linearGradient id="alloy" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#e1f1f4"/>
+      <stop offset="0.4" stop-color="#7895a2"/>
+      <stop offset="0.75" stop-color="#344c5b"/>
+      <stop offset="1" stop-color="#b5cbd0"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b2fbff"/>
+      <stop offset="0.5" stop-color="#38d8ed"/>
+      <stop offset="1" stop-color="#087caa"/>
+    </linearGradient>
+  </defs>
+  <path d="M216 58 367 367h-74l-77-164-77 164H65L216 58Z" fill="url(#alloy)"/>
+  <path d="m216 106 51 109-51-15-51 15 51-109Z" fill="#102333"/>
+  <path d="M176 281h80l22 47H154l22-47Z" fill="#091622" stroke="#5a7887" stroke-width="4"/>
+  <path d="M216 126v79" stroke="url(#cyan)" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="216" cy="242" r="35" fill="#07131f" stroke="url(#cyan)" stroke-width="8"/>
+  <circle cx="216" cy="242" r="12" fill="#a8f8ff"/>
+  <path d="M216 188v18m0 72v18m-54-54h18m72 0h18" stroke="#7cecf6" stroke-width="5" stroke-linecap="round"/>
+</svg>
